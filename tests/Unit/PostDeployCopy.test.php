@@ -37,3 +37,25 @@ test('our Knockout replaces the one of every theme, minified where the shop has 
         ->and(is_dir("$static/frontend/Vendor/no-knockout/en_US/knockoutjs"))->toBeFalse()
         ->and(is_file("$static/home-styles-m.min.css"))->toBeTrue();
 });
+
+test('the replaced Knockout gets its new integrity hash, or the checkout page refuses it', function () {
+    $static = BP . '/pub/static';
+    mkdir("$static/frontend/Magento/luma/en_US/knockoutjs", 0777, true);
+    file_put_contents("$static/frontend/Magento/luma/en_US/knockoutjs/knockout.js", 'the one of Magento');
+    $filesystem = $this->createMock(\Magento\Framework\Filesystem::class);
+    $filesystem->method('getDirectoryWrite')->willReturn($this->createMock(\Magento\Framework\Filesystem\Directory\WriteInterface::class));
+    $plugin = new class ($filesystem, new MockLogger()) extends PostDeployCopy {
+        public array $saved = [];
+
+        protected function saveIntegrity(string $path, string $hash): void
+        {
+            $this->saved[$path] = $hash;
+        }
+    };
+
+    $plugin->afterDeploy($this->createMock(\Magento\Deploy\Service\DeployStaticContent::class), null, []);
+
+    $file = 'frontend/Magento/luma/en_US/knockoutjs/knockout.js';
+    expect($plugin->saved)->toBe([$file => 'sha256-' . base64_encode(hash('sha256', file_get_contents("$static/$file"), true))]);
+    expect(file_get_contents("$static/$file"))->toContain('bindingTimeBudget');
+});

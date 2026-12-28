@@ -16,7 +16,8 @@
     </type>
 
     <type name="Magento\Deploy\Service\DeployStaticContent">
-        <plugin name="reactluma_post_deploy_copy_static" type="React\React\Plugin\PostDeployCopy" sortOrder="10"/>
+        <!-- After Magento saved the hashes of its scripts: this plugin corrects the hash of the replaced Knockout -->
+        <plugin name="reactluma_post_deploy_copy_static" type="React\React\Plugin\PostDeployCopy" sortOrder="1000"/>
     </type>
 
     <type name="React\React\Template">

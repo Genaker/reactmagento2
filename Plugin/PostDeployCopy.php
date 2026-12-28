@@ -83,7 +83,34 @@ class PostDeployCopy
         foreach (glob($static . '/frontend/*/*/*/knockoutjs/knockout{,.min}.js', GLOB_BRACE) ?: [] as $file) {
             if (is_file($source . '/' . basename($file))) {
                 $this->copyFile($source . '/' . basename($file), $file);
+                $this->saveIntegrity(
+                    substr($file, strlen($static) + 1),
+                    'sha256-' . base64_encode(hash_file('sha256', $file, true))
+                );
             }
+        }
+    }
+
+    /**
+     * Magento keeps a hash of every script and the checkout page tells it to the browser (Subresource Integrity).
+     * A file that is replaced after the deploy needs its new hash there, or the browser refuses the file.
+     * A Magento without this check has no such classes and needs nothing
+     *
+     * @param string $path the file from pub/static, as frontend/Magento/luma/en_US/knockoutjs/knockout.js
+     */
+    protected function saveIntegrity(string $path, string $hash): void
+    {
+        $pool = 'Magento\\Csp\\Model\\SubresourceIntegrityRepositoryPool';
+        $factory = 'Magento\\Csp\\Model\\SubresourceIntegrityFactory';
+        if (!class_exists($pool) || !class_exists($factory)) {
+            return;
+        }
+        try {
+            $objects = \Magento\Framework\App\ObjectManager::getInstance();
+            $integrity = $objects->get($factory)->create(['data' => ['hash' => $hash, 'path' => $path]]);
+            $objects->get($pool)->get(implode('/', array_slice(explode('/', $path), 0, 4)))->save($integrity);
+        } catch (\Throwable $e) {
+            $this->logger->error('Failed to save the integrity hash of ' . $path . ': ' . $e->getMessage());
         }
     }
 
