@@ -85,4 +85,6 @@ test('the mini cart leads to a checkout that works', async ({ page }) => {
     await expect(page.locator('#checkout #customer-email')).toBeVisible({ timeout: 30000 })
         .catch(error => { throw new Error(`${error.message}\nThe browser said:\n${problems.join('\n')}`); });
     await expect(page.locator('select[name="country_id"]').first()).toBeVisible({ timeout: 30000 });
+    // The module adds no inline script that the Content Security Policy of the checkout refuses
+    expect(problems.filter(problem => /Content Security Policy/.test(problem))).toEqual([]);
 });

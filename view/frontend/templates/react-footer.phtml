@@ -19,7 +19,9 @@ if($this->removeAdobeJSJunk()) {
     } else {
         echo $this->getInlineJs('react-core.js');
     }
-} else {
+} elseif (in_array($block->getRequest()->getFullActionName(), \React\React\ReactInjectPlugin::OPTIMISED_PAGES, true)) {
+    // Only the pages with the CSS of the module need this. The checkout and the others keep the theme and its scripts,
+    // and the checkout refuses inline scripts
 ?>
 <script>
     document.addEventListener('DOMContentLoaded', function() {

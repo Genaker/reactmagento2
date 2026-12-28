@@ -20,8 +20,8 @@ use React\React\Template;
  */
 class ReactInjectPlugin extends Renderer
 {
-    // Allowed optimisations for
-    public $actionFilter = [
+    /** The pages that get the optimised CSS and the small scripts of the module */
+    public const OPTIMISED_PAGES = [
         'catalog_category_view',
         'cms_index_index',
         'cms_page_view',
@@ -31,6 +31,8 @@ class ReactInjectPlugin extends Renderer
         'customer_account_login',
         'customer_account_create'
     ];
+
+    public $actionFilter = self::OPTIMISED_PAGES;
 
     public $staticVersion = 0;
     private $apcuEnabled = null;
