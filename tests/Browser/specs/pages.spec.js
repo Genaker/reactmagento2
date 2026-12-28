@@ -14,7 +14,7 @@ for (const [name, path] of Object.entries(pages)) {
     });
 }
 
-for (const name of ['home', 'category', 'configurable', 'simple', 'search', 'login']) {
+for (const name of ['home', 'category', 'configurable', 'simple', 'search', 'register']) {
     test(`${name} has no scripts of Magento @removed`, async ({ page }) => {
         const scripts = [];
         page.on('request', request => request.resourceType() === 'script' && scripts.push(request.url()));

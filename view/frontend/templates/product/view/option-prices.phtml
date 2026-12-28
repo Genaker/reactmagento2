@@ -1,0 +1,9 @@
+<?php
+/** @var \React\React\Block\Product\View\OptionPrices $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$config = $block->getConfig();
+?>
+<?php if ($config !== ''): ?>
+    <script type="application/json" id="react-option-prices"><?= /* @noEscape */ $config ?></script>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('React_React::js/option-prices.js')) ?>"></script>
+<?php endif ?>

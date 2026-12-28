@@ -115,7 +115,6 @@ describe('ReactInjectPlugin - Basic Tests', function () {
             'catalog_product_view',
             'catalogsearch_result_index',
             'cms_noroute_index',
-            'customer_account_login',
             'customer_account_create'
         ];
         

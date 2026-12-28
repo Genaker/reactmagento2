@@ -11,5 +11,9 @@
         <!-- Override product list items template for related/upsell/cross-sell products -->
         <referenceBlock name="catalog.product.related" template="React_React::product/list/items.phtml"/>
         <referenceBlock name="product.info.upsell" template="React_React::product/list/items.phtml"/>
+        <referenceContainer name="before.body.end">
+            <block class="React\React\Block\Product\View\OptionPrices" name="react.option.prices"
+                   template="React_React::product/view/option-prices.phtml"/>
+        </referenceContainer>
     </body>
 </page>

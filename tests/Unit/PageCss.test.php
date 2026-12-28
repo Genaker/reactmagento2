@@ -148,7 +148,7 @@ test('a page gets its own optimised file', function (string $action, string $fil
     ['catalogsearch_result_index', 'category-styles-m.css'],
     ['catalog_product_view', 'product-styles-m.css'],
     ['cms_page_view', 'styles-m.css'],
-    ['customer_account_login', 'styles-m.css'],
+    ['customer_account_create', 'styles-m.css'],
 ]);
 
 test('a page without its own file gets the general optimised one', function () {

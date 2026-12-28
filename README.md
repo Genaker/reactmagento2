@@ -155,6 +155,9 @@ npx terser@5 pub/static/frontend/Magento/luma/en_US/knockoutjs/knockout.js -c -m
 | Browser, on a shop with the Luma sample data | `cd tests/Browser && npm install && SHOP_URL=http://shop.test/ npx playwright test` |
 | PageSpeed (Lighthouse) with limits | `cd tests/PageSpeed && npm install && SHOP_URL=http://shop.test/ npm test` |
 
+The browser tests need a few more products: run `php <module>/tests/Browser/fixtures.php` once in the root of the test shop,
+then `bin/magento indexer:reindex` and `bin/magento cache:flush`.
+
 GitHub runs all of them for every push and pull request.
 
 # Video overview of the React-Luma

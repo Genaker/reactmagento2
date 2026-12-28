@@ -404,6 +404,28 @@ Object.assign(window, {
 
     onDOM(() => document.querySelectorAll('.block.related li.item.product.product-item').forEach(item => { item.style.display = ''; }));
 
+    /* The required fields. Magento checks them with its scripts, here the browser does it and has the words for it */
+
+    const REQUIRED = /required(-by-name)?['"]?\s*:\s*(?!\s*false)/;
+    document.addEventListener('submit', event => {
+        if (window.requirejs) {
+            return;
+        }
+        const form = event.target;
+        form.querySelectorAll('[data-validate*="required"], select.required.product-custom-option').forEach(field => {
+            const isNeeded = !field.dataset.validate || REQUIRED.test(field.dataset.validate);
+            // one box of a group is enough, the browser would ask for every one. A hidden field can not show a message
+            if (isNeeded && field.type !== 'checkbox') {
+                field.required = field.getClientRects().length > 0;
+            }
+        });
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            form.reportValidity();
+        }
+    }, true);
+
     /* The reviews are a separate page of the shop, it comes when the place for it is seen */
 
     async function loadReviews(place, url) {

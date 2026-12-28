@@ -141,9 +141,9 @@ test('the wish list takes the chosen options of the product @removed', async ({ 
     await expect(page).toHaveURL(/customer\/account\/login/);
 });
 
-test('the cart page and the checkout have only the scripts of Magento @removed', async ({ page }) => {
+test('the login, the cart page and the checkout have only the scripts of Magento @removed', async ({ page }) => {
     await addSimple(page);
-    for (const path of [pages.cart, 'checkout/']) {
+    for (const path of [pages.login, pages.cart, 'checkout/']) {
         const html = await (await page.request.get(path)).text();
         expect(html).toContain('requirejs/require');
         expect(html).not.toContain('We are not using RequireJS');

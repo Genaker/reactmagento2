@@ -19,46 +19,36 @@ $categoryIds = $product->getCategoryIds();
 $categoryPath = [];
 
 if (!empty($categoryIds)) {
-
     $categoryRepository = $objectManager->get(\Magento\Catalog\Model\CategoryRepository::class);
+    $rootId = $objectManager->get(\Magento\Store\Model\StoreManagerInterface::class)->getStore()->getRootCategoryId();
 
-    // Get the category with the **deepest path** (most specific category)
-    $maxLevel = 0;
-    $selectedCategory = null;
+    $categories = $collection->addFieldToFilter('entity_id', ['in' => $categoryIds])
+        ->addAttributeToSort('level', 'DESC')
+        ->addAttributeToSort('entity_id', 'ASC')
+        ->getItems();
 
-    $categories = $collection->addAttributeToSelect('entity_id')
-        ->addFieldToFilter('entity_id', ['in' => $categoryIds])->getItems();
-
-    // Stupid Adobe doesn't have getList for categories for prefetch...
-    //$categoryList = $categoryRepository->getList($searchCriteria)->getItems();
-
+    // The deepest category of this shop that a visitor can open: a category is closed when one above it is switched off
     foreach ($categories as $category) {
-        try {
-            if ($category->getLevel() > $maxLevel) {
-                $maxLevel = $category->getLevel();
-                $selectedCategory = $category;
-            }
-        } catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
+        $pathIds = explode('/', (string)$category->getPath());
+        $rootPosition = array_search((string)$rootId, $pathIds, true);
+        if ($rootPosition === false) {
             continue;
         }
-    }
-
-    // If we have a selected category, build its breadcrumb path
-    if ($selectedCategory) {
-        $pathIds = explode('/', $selectedCategory->getPath()); // Category path
-
-        foreach ($pathIds as $pathId) {
-            if ($pathId > 1) { // Ignore root category (ID:1)
-                try {
-                    $parentCategory = $categoryRepository->get($pathId);
-                    $categoryPath[] = [
-                        'label' => $parentCategory->getName(),
-                        'link' => $parentCategory->getUrl(),
-                    ];
-                } catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
-                    continue;
-                }
+        $path = [];
+        foreach (array_slice($pathIds, $rootPosition + 1) as $pathId) {
+            try {
+                $parentCategory = $categoryRepository->get($pathId);
+            } catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
+                continue 2;
             }
+            if (!$parentCategory->getIsActive()) {
+                continue 2;
+            }
+            $path[] = ['label' => $parentCategory->getName(), 'link' => $parentCategory->getUrl()];
+        }
+        if ($path) {
+            $categoryPath = $path;
+            break;
         }
     }
 }
@@ -69,7 +59,6 @@ $time = $endTime - $startTime;
 // Regularly: 4-10ms.
 //header("Server-Timing: x-mag-bread;dur=" . number_format($time * 1000, 2), false);
 
-unset($categoryPath[0]);
 ?>
 <style>
 /* Breadcrumbs Navigation */
@@ -152,7 +141,7 @@ nav.breadcrumbs {
 <div class="bc-container">
 <nav class="breadcrumbs">
 <ul>
-    <li><a href="<?=$block->getBaseUrl();?>">Home</a></li>
+    <li><a href="<?=$block->getBaseUrl();?>"><?= $block->escapeHtml(__('Home')) ?></a></li>
 
     <?php foreach ($categoryPath as $category): ?>
         <li>

@@ -20,7 +20,7 @@ use React\React\Template;
  */
 class ReactInjectPlugin extends Renderer
 {
-    /** The pages that get the optimised CSS and the small scripts of the module */
+    /** The pages that get the optimised CSS and the small scripts of the module. The login, the cart and the checkout stay as Magento has them */
     public const OPTIMISED_PAGES = [
         'catalog_category_view',
         'cms_index_index',
@@ -28,7 +28,6 @@ class ReactInjectPlugin extends Renderer
         'catalog_product_view',
         'catalogsearch_result_index',
         'cms_noroute_index',
-        'customer_account_login',
         'customer_account_create'
     ];
 

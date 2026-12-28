@@ -124,6 +124,8 @@
                         text.textContent = formatPrice(value.amount, config.priceFormat);
                     }
                 });
+                // js/option-prices.js adds the custom options
+                box.dispatchEvent(new Event('react:price'));
             }
             old = box.querySelector('.sly-old-price');
             if (old) {
