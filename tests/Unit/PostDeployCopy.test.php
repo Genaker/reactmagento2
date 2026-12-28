@@ -56,6 +56,10 @@ test('the replaced Knockout gets its new integrity hash, or the checkout page re
     $plugin->afterDeploy($this->createMock(\Magento\Deploy\Service\DeployStaticContent::class), null, []);
 
     $file = 'frontend/Magento/luma/en_US/knockoutjs/knockout.js';
-    expect($plugin->saved)->toBe([$file => 'sha256-' . base64_encode(hash('sha256', file_get_contents("$static/$file"), true))]);
+    // The module also brings a minified copy for Luma, each replaced file gets the hash of its own content
+    expect(array_keys($plugin->saved))->toBe([$file, 'frontend/Magento/luma/en_US/knockoutjs/knockout.min.js']);
+    foreach ($plugin->saved as $path => $hash) {
+        expect($hash)->toBe('sha256-' . base64_encode(hash('sha256', file_get_contents("$static/$path"), true)));
+    }
     expect(file_get_contents("$static/$file"))->toContain('bindingTimeBudget');
 });
