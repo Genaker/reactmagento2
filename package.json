@@ -9,6 +9,7 @@
     "build": "webpack --mode production",
     "purge": "node css-purge.js --all",
     "knockout": "node knockout-build.js",
+    "core": "terser view/frontend/web/js/react-core.js --compress --mangle -o view/frontend/web/js/react-core.min.js",
     "test": "node --test tests/Tools/*.test.mjs"
   },
   "author": "",
@@ -41,7 +42,8 @@
     "purgecss-from-html": "^9.1.0",
     "react": "^16.8.6",
     "react-dom": "^16.8.6",
-    "sass": "^1.89.2"
+    "sass": "^1.89.2",
+    "terser": "^5.44.0"
   },
   "keywords": [],
   "engines": {

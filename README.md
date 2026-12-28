@@ -112,6 +112,15 @@ chosen product and its quantity discounts, its images, a choice from a link (`?c
 and empty swatches work, an attribute that is no swatch is shown as a list. In a category a color changes the picture
 and goes along to the cart or to the page of the product.
 
+Fotorama needs the scripts of Magento, and the module removes them by default. To have Fotorama switch both settings,
+with the first one alone at 1 the product page keeps the HTML gallery:
+
+```bash
+php bin/magento config:set react_vue_config/junk/remove 0
+php bin/magento config:set react_vue_config/product/html_gallery 0
+php bin/magento cache:flush
+```
+
 With Fotorama (`product/html_gallery` = 0 or `?gallery=fotorama`) a product page has the swatches of Magento. So does
 a product that is opened from the cart or a wish list to change its options.
 

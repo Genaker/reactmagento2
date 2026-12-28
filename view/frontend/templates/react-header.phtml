@@ -25,6 +25,7 @@ $pageData = [
 ];
 if ($product) {
     $pageData['productType'] = $product->getTypeId();
+    $pageData['productId'] = $product->getId();
 }
 $pageScript = '';
 foreach ($pageData as $name => $value) {
@@ -38,7 +39,7 @@ echo isset($secureRenderer)
 
 
 <?php 
-if($this->removeAdobeJSJunk()) {
+if($this->removeAdobeJSJunk() && in_array($pageData['fullAction'], \React\React\ReactInjectPlugin::OPTIMISED_PAGES, true)) {
 ?>
 <script>
 if (typeof require !== "function") {

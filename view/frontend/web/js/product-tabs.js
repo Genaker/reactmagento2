@@ -1,18 +1,51 @@
 /** The tabs of the product page when the scripts of Magento are removed. */
-document.addEventListener('DOMContentLoaded', function () {
+(() => {
     'use strict';
 
-    const titles = document.querySelectorAll('.data.item.title');
+    function open(content) {
+        const items = content.closest('.product.data.items') || document;
 
-    titles.forEach(title => title.addEventListener('click', function () {
-        const link = title.querySelector('a');
-        const content = link && document.getElementById(link.getAttribute('href').replace('#', ''));
-        if (!content) {
-            return;
+        items.querySelectorAll('.data.item.content').forEach(other => {
+            other.style.display = other === content ? 'block' : 'none';
+        });
+        items.querySelectorAll('.data.item.title').forEach(title => {
+            title.classList.toggle('active', title.querySelector(`a[href$="#${CSS.escape(content.id)}"]`) !== null);
+        });
+    }
+
+    /** Opens the tab that has the element, as #reviews or #review-form inside of it */
+    function openFor(hash) {
+        const target = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+        const content = target && target.closest('.data.item.content');
+
+        if (content) {
+            open(content);
         }
-        document.querySelectorAll('.data.item.content').forEach(other => { other.style.display = 'none'; });
-        titles.forEach(other => other.classList.remove('active'));
-        content.style.display = 'block';
-        title.classList.add('active');
-    }));
-});
+        return content ? target : null;
+    }
+
+    document.addEventListener('click', event => {
+        const title = event.target.closest('.data.item.title');
+        const link = title ? title.querySelector('a') : event.target.closest('.reviews-actions a');
+        const target = link && openFor(link.hash);
+
+        if (target) {
+            event.preventDefault();
+            if (!title) {
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+    });
+
+    function start() {
+        const target = openFor(location.hash);
+        if (target) {
+            target.scrollIntoView();
+        }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();

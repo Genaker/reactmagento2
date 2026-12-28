@@ -245,6 +245,11 @@ display: none;
     display: none;
 }
 
+/* Magento's scripts write the messages into the block and do not show it */
+.page.messages:has(.message) {
+    display: block;
+}
+
 /* Success Message Styling */
 .message-success {
     background-color: #e6f9e6;
@@ -324,7 +329,6 @@ display: none;
         document.querySelectorAll('a.action.showcart, a.action.compare, a.action.compare.no-display, a.action.compare.primary').forEach(function(link){
             link.setAttribute('rel','nofollow noindex');
             link.setAttribute('data-noindex','true');
-            if(!link.getAttribute('href')||link.getAttribute('href')!=='#') link.setAttribute('href','#');
         });
         
     }

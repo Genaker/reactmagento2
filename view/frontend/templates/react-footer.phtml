@@ -3,10 +3,13 @@ $inlineJs = false;
 if(isset($_GET['js-inline'])) {
     $inlineJs = true;
 }
+// Only the pages with the CSS of the module need our scripts. The cart, the checkout and the others keep the theme and
+// the scripts of Magento, and the checkout refuses inline scripts
+$isOptimisedPage = in_array($block->getRequest()->getFullActionName(), \React\React\ReactInjectPlugin::OPTIMISED_PAGES, true);
 ?>
 <!-- core js -->
 <?php 
-if($this->removeAdobeJSJunk()) {
+if($isOptimisedPage && $this->removeAdobeJSJunk()) {
     if(!$inlineJs) {
         if($this->isMinifyEnabled(true)) {
             $fileName = $block->getViewFileUrl('React_React::js/react-core.min.js');
@@ -19,9 +22,7 @@ if($this->removeAdobeJSJunk()) {
     } else {
         echo $this->getInlineJs('react-core.js');
     }
-} elseif (in_array($block->getRequest()->getFullActionName(), \React\React\ReactInjectPlugin::OPTIMISED_PAGES, true)) {
-    // Only the pages with the CSS of the module need this. The checkout and the others keep the theme and its scripts,
-    // and the checkout refuses inline scripts
+} elseif ($isOptimisedPage) {
 ?>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -61,10 +62,32 @@ if($this->removeAdobeJSJunk()) {
 <?php
 }
 ?>
-<!-- inline js -->
-<?php
-// With the scripts of Magento the mini cart and the menu are its own
-if($this->removeAdobeJSJunk()) {
-    include('cart-js.phtml');
+<?php // With the scripts of Magento the mini cart is its own ?>
+<?php if ($isOptimisedPage && $this->removeAdobeJSJunk()): ?>
+<style>
+.minicart-items .action.edit:before {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-size: 18px;
+    line-height: 20px;
+    color: #757575;
+    content: '\e601';
+    font-family: 'luma-icons';
+    vertical-align: middle;
+    display: inline-block;
+    font-weight: normal;
+    overflow: hidden;
+    speak: none;
+    text-align: center;
+} 
+
+#mini-cart div.product.actions div.primary span {
+    display: none;
 }
-?>
+
+#minicart-content-wrapper span.count {
+    margin-right: 5px;
+}
+
+</style>
+<?php endif ?>
