@@ -105,6 +105,15 @@ makes new files, and `bin/magento catalog:images:resize` and the page make the s
 Pictures without `width` and `height` make the page jump when they arrive (CLS). The module writes the size of the file
 into the tag.
 
+## Loader image
+
+Magento downloads `images/loader-1.gif` (17 KB) on every page, although the loader is not shown: the mini cart and the
+login popup make its element when the page starts. The module puts a small animated SVG into the page instead, so there
+is no request for it. This works on all pages, the checkout too.
+
+If your theme has its own `images/loader-1.gif` and you want to keep it, switch the observer off in `etc/frontend/events.xml`
+of your module: `<observer name="react_loaderimage" disabled="true" />` in the event `controller_front_send_response_before`.
+
 ## Knockout in short tasks
 
 Knockout applies all bindings of a page in one task. Our copy pauses every 30 ms (`ko.options.bindingTimeBudget`), so the
