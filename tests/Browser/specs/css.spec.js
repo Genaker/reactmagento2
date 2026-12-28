@@ -10,9 +10,15 @@ const blocking = page => page.evaluate(() => performance.getEntriesByType('resou
 
 for (const name of shown) {
     test(`${name}: only the optimised CSS blocks the page`, async ({ page, isMobile }) => {
-        await page.goto(pages[name]);
+        const response = await page.goto(pages[name]);
         const files = await blocking(page);
-        expect(files.length, files.join()).toBeLessThanOrEqual(isMobile ? 1 : 2);
+        // What the shop answered, to see why a page came with the CSS of the theme
+        const answer = JSON.stringify({
+            url: page.url(), status: response.status(), action: response.headers()['action-name'], cache: response.headers()['x-magento-cache-debug'],
+            cookies: (await page.context().cookies()).map(cookie => `${cookie.name}=${cookie.value.slice(0, 12)}`),
+            title: await page.title(), links: await page.locator('link[rel=stylesheet]').evaluateAll(links => links.map(link => link.href.split('/').pop())),
+        });
+        expect(files.length, `${files.join()} ${answer}`).toBeLessThanOrEqual(isMobile ? 1 : 2);
         expect(files.filter(file => /calendar|uppy|gallery/.test(file))).toEqual([]);
     });
 }
