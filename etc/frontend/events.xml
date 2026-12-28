@@ -6,4 +6,7 @@
         <observer name="react_imagesizes" instance="React\React\ImageSizes" shared="false" />
         <observer name="react_deferjs" instance="React\React\DeferJS" shared="false" />
     </event>
+    <event name="layout_load_before">
+        <observer name="react_gallery_layout" instance="React\React\Observer\GalleryLayout" />
+    </event>
 </config>

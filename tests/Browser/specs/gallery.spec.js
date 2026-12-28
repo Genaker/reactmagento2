@@ -137,3 +137,13 @@ test('other scripts use the gallery as they use the gallery of Magento', async (
     await expect(page.locator('#mImg')).toHaveAttribute('src', one[0].img);
     expect(await read('gallery.fotorama.size')).toBe(1);
 });
+
+test('a shop can keep the Fotorama gallery of Magento, with its styles @deferred', async ({ page }) => {
+    const files = [];
+    page.on('request', request => files.push(request.url()));
+    await page.goto(`${pages.configurable}?gallery=fotorama`);
+    await expect(page.locator('.fotorama__stage')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('[data-html-gallery]')).toHaveCount(0);
+    expect(files.filter(file => /gallery\.(min\.)?css/.test(file))).toHaveLength(1);
+    expect(files.filter(file => /html-gallery\.js/.test(file))).toEqual([]);
+});

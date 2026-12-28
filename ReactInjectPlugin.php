@@ -420,6 +420,10 @@ class ReactInjectPlugin extends Renderer
     private function removeUnwantedCSS(array $assets, $key, $asset, array $requestContext): array
     {
         $unwantedFiles = ['calendar', 'gallery', 'uppy-custom'];
+        // Fotorama of Magento needs its styles
+        if ($requestContext['actionName'] === 'catalog_product_view' && !(new Settings($this->config))->isHtmlGallery()) {
+            $unwantedFiles = ['calendar', 'uppy-custom'];
+        }
 
         foreach ($unwantedFiles as $unwanted) {
             if (in_array($requestContext['actionName'], $this->actionFilter) && strpos($asset->getUrl(), $unwanted)) {

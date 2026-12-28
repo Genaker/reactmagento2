@@ -26,6 +26,20 @@ class Settings
         return $this->isSet('react_vue_config/product/base64_image');
     }
 
+    /**
+     * The gallery of a product is the HTML one of the module, not Fotorama of Magento.
+     * ?gallery=html or ?gallery=fotorama chooses for one request. Fotorama needs the scripts of Magento
+     */
+    public function isHtmlGallery(): bool
+    {
+        if ($this->isMagentoJsRemoved()) {
+            return true;
+        }
+        $value = $this->config->getValue('react_vue_config/product/html_gallery', 'store');
+
+        return ['html' => true, 'fotorama' => false][$_GET['gallery'] ?? ''] ?? ($value === null || (bool)$value);
+    }
+
     private function isSet(string $path): bool
     {
         return (bool)$this->config->getValue($path, 'store');

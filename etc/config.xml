@@ -24,6 +24,7 @@
 			</css>
 			<product>
             	<base64_image>0</base64_image>
+				<html_gallery>1</html_gallery>
 			</product>
 		</react_vue_config>
 	</default>

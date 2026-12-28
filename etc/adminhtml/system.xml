@@ -84,6 +84,11 @@
 					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
 					<comment>Put the main product image of a phone into the HTML as base64. Off by default: the HTML becomes almost twice as large and Lighthouse shows a later LCP (1.9 s against 1.2 s on Luma with the sample data).</comment>
 				</field>
+				<field id="html_gallery" type="select"  sortOrder="20" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
+					<label>HTML Gallery</label>
+					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+					<comment>Yes: the gallery of the module, HTML and CSS from the server that works before the scripts start, with the API of the gallery of Magento. No: the Fotorama gallery of Magento with its styles and scripts. Use GET parameter ?gallery=html/fotorama to compare.</comment>
+				</field>
 			</group>
 		</section>
 	</system>

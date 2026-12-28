@@ -2,9 +2,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceBlock name="product.info.media.image" template="React_React::product/view/gallery.phtml"/>
-        <!-- The gallery plays the video itself, the script of Magento for Fotorama would not find its frames -->
-        <referenceBlock name="product.info.media.video" remove="true"/>
+        <!-- The gallery: layout/react_html_gallery.xml -->
         <referenceBlock name="breadcrumbs" template="React_React::product/breadcrumbs.phtml">
             <arguments>
                 <argument name="viewModel" xsi:type="object">Magento\Catalog\ViewModel\Product\Breadcrumbs</argument>
