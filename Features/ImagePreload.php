@@ -4,6 +4,24 @@ namespace React\React\Features;
 
 class ImagePreload
 {
+    /** @var string[] */
+    private $links = [];
+
+    public function __construct(private \Magento\Framework\App\ResponseInterface $response)
+    {
+    }
+
+    /**
+     * Add a value of the Link header. It is set in the response and not by header(), so the page cache keeps it.
+     */
+    public function add(string $link): void
+    {
+        if ($this->response instanceof \Magento\Framework\App\Response\HttpInterface && !in_array($link, $this->links, true)) {
+            $this->links[] = $link;
+            $this->response->setHeader('Link', implode(', ', $this->links), true);
+        }
+    }
+
     /**
      * Preload image using HTTP Link header
      * 
@@ -15,9 +33,7 @@ class ImagePreload
     public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high')
     {
         if (!$isBase64 && !empty($imageUrl)) {
-            // Use @header() with false parameter to allow setting header even after headers started
-            // This matches the pattern used in ReactInjectPlugin.php
-            @header("Link: <" . $imageUrl . ">; rel=preload; as=image; fetchpriority=" . $fetchpriority, false);
+            $this->add("<" . $imageUrl . ">; rel=preload; as=image; fetchpriority=" . $fetchpriority);
         }
     }
 
@@ -31,19 +47,8 @@ class ImagePreload
      */
     public function preloadImages(array $imageUrls, $isBase64 = false, $fetchpriority = 'high')
     {
-        if ($isBase64 || headers_sent() || empty($imageUrls)) {
-            return;
-        }
-
-        $links = [];
         foreach ($imageUrls as $imageUrl) {
-            if (!empty($imageUrl)) {
-                $links[] = "<" . $imageUrl . ">; rel=preload; as=image; fetchpriority=" . $fetchpriority;
-            }
-        }
-
-        if (!empty($links)) {
-            header("Link: " . implode(", ", $links));
+            $this->preloadImage($imageUrl, $isBase64, $fetchpriority);
         }
     }
 }

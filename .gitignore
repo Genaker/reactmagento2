@@ -92,3 +92,8 @@ jspm_packages/
 .phpunit.result.cache
 composer.lock
 package-lock.json
+
+# Browser tests
+tests/Browser/node_modules
+tests/Browser/test-results
+tests/Browser/playwright-report

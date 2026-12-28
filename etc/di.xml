@@ -10,6 +10,10 @@
         <plugin name="remove_magento_init_scripts" type="React\React\RemoveMagentoInitScripts" />
     </type>
 
+    <type name="Magento\Framework\App\Http\Context">
+        <plugin name="react_luma_vary_by_cookie" type="React\React\Plugin\VaryByCookie"/>
+    </type>
+
     <type name="Magento\Deploy\Service\DeployStaticContent">
         <plugin name="reactluma_post_deploy_copy_static" type="React\React\Plugin\PostDeployCopy" sortOrder="10"/>
     </type>

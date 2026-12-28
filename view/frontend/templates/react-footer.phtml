@@ -21,14 +21,31 @@ if($this->removeAdobeJSJunk()) {
     }
 } else {
 ?>
-</style>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        // The styles of the module hide the search field on a phone
+        const searchLabel = document.querySelector('[data-role="minisearch-label"]');
+        const searchField = document.querySelector('form.minisearch .control');
+        if (searchLabel && searchField) {
+            searchLabel.addEventListener('click', function () {
+                searchField.style.display = searchField.style.display === 'block' ? 'none' : 'block';
+            });
+        }
+
     const navToggle = document.querySelector(".action.nav-toggle");
         const navMenu = document.querySelector(".nav-sections");
+        if (!navToggle || !navMenu) {
+            return;
+        }
         // Toggle menu on click
+        // This works until the scripts of Magento are ready, then the menu is theirs
+        const isMagentoReady = () => !document.querySelector(".navigation [data-mage-init]");
         navToggle.addEventListener("click", function () {
-            navMenu.classList.toggle("active");
+            if (isMagentoReady()) {
+                navMenu.classList.remove("active");
+            } else {
+                navMenu.classList.toggle("active");
+            }
         });
         // Close menu when clicking outside
         document.addEventListener("click", function (event) {
@@ -44,7 +61,8 @@ if($this->removeAdobeJSJunk()) {
 ?>
 <!-- inline js -->
 <?php
-if(!isset($_GET['js-junk']) || $_GET['js-junk'] !== 'false') {
+// With the scripts of Magento the mini cart and the menu are its own
+if($this->removeAdobeJSJunk()) {
     include('cart-js.phtml');
 }
 ?>

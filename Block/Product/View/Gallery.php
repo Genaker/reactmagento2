@@ -41,10 +41,7 @@ class Gallery extends MagentoGallery
      */
     public function preloadMobileImage($imageUrl, $isBase64 = false)
     {
-        if (!$isBase64 && !empty($imageUrl) && !headers_sent()) {
-            // Use PHP header() function directly to avoid Magento code generation issues
-            header("Link: <" . $imageUrl . ">; rel=preload; as=image; fetchpriority=high", false);
-        }
+        $this->imagePreload->preloadImage($imageUrl, $isBase64);
     }
 
     /**

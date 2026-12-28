@@ -153,12 +153,19 @@ var mage = (() => {
                 const customerName = document.querySelector('.customer-name');
                 if (customerName && name && name !== '') {
                     isLoggedIn = true;
-                    customerName.innerHTML += '<span id="customer-account-link">Welcome, ' + name + '</span>';
+                    let welcome = document.getElementById('customer-account-link');
+                    const isNew = !welcome;
+                    if (isNew) {
+                        welcome = document.createElement('span');
+                        welcome.id = 'customer-account-link';
+                        customerName.append(welcome);
+                    }
+                    welcome.textContent = 'Welcome, ' + name;
                     const customerMenu = document.querySelector(".customer-menu");
                     document.querySelectorAll('.link.logout').forEach(elem => (elem.style.display="none"));
                     document.querySelectorAll('.link.login').forEach(elem => (elem.style.display="block"));
     
-                    customerName.addEventListener("click", function (event) {
+                    if (isNew) customerName.addEventListener("click", function (event) {
                         event.preventDefault();
                         if (customerMenu) {
                             customerMenu.style.display = customerMenu.style.display === "block" ? "none" : "block";
@@ -184,7 +191,9 @@ var mage = (() => {
                         if (cartElement) {
                             cartElement.classList.remove('empty');
                         }
-                    subtotalElement.innerText = subtotalAmount ? `$${subtotalAmount.toFixed(2)}` : '';
+                    // The subtotal comes with the currency and the number format of the store, inside of a span
+                    const subtotal = new DOMParser().parseFromString(data.subtotal || '', 'text/html').body.textContent.trim();
+                    subtotalElement.innerText = subtotalAmount ? subtotal : '';
                 }
             }
         }
@@ -192,15 +201,17 @@ var mage = (() => {
     
     getFormKey = function () {
         let formKey = getCookie('form_key');
-        if (!formKey) {
-            formKey = crypto.randomUUID(); // More secure than random strings
-            setCookie('form_key', formKey, 86400); // Set for 1 day
+        // The same form as Magento's own key. A key with a dash is changed by the escaping of Magento and then refused.
+        if (!formKey || formKey.includes('-')) {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+            formKey = [...crypto.getRandomValues(new Uint32Array(16))].map(number => letters[number % letters.length]).join('');
+            setCookie('form_key', formKey, 1); // Set for 1 day
         }
         return formKey;
     };
     
     updateFormKeys = function () {
-        const formKey = getFormKey().replace(/-/g, '\\u002D');
+        const formKey = getFormKey();
         document.querySelectorAll('input[name="form_key"]').forEach(input => input.value = formKey);
     };
     
@@ -341,6 +352,9 @@ var mage = (() => {
         };
     })();
 
+    // The form key of a cached page is not the visitor's, a form sent with it is ignored. So it does not wait for the data.
+    mage.updateFormKeys();
+    mage.onDOM(mage.updateFormKeys);
     mage.loadSectionData();
     
     mage.onDOM( function () {
@@ -398,17 +412,18 @@ var mage = (() => {
                 });
     }}
     
-    window.onload = () => {
+    mage.onDOM(() => {
         const sorter = document.getElementById("sorter");
         if(sorter){
             sorter.addEventListener("change", function () {
                 const selectedValue = sorter.value;
                 const currentUrl = new URL(window.location.href);
                 currentUrl.searchParams.set("product_list_order", selectedValue);
+                currentUrl.searchParams.delete("p");
                 window.location.href = currentUrl.toString();
             });
         }
-    };
+    });
     
     mage.onDOM( function () {
         const limiterSelect = document.getElementById("limiter");
@@ -420,6 +435,7 @@ var mage = (() => {
     
                 // Update the 'limit' query parameter
                 currentUrl.searchParams.set("product_list_limit", selectedValue);
+                currentUrl.searchParams.delete("p");
     
                 // Redirect to the updated URL
                 window.location.href = currentUrl.toString();
@@ -435,11 +451,11 @@ var mage = (() => {
                 event.preventDefault(); // Prevent the default link behavior
     
                 const currentUrl = new URL(window.location.href);
-                const currentDirection = currentUrl.searchParams.get("dir") || "asc"; // Default to ascending
-                const newDirection = currentDirection === "asc" ? "desc" : "asc"; // Toggle between asc and desc
-    
-                // Update the 'dir' query parameter
+                // Magento writes the direction that the link leads to in data-value
+                const currentDirection = currentUrl.searchParams.get("product_list_dir") || "asc";
+                const newDirection = sortDirectionLink.dataset.value || (currentDirection === "asc" ? "desc" : "asc");
                 currentUrl.searchParams.set("product_list_dir", newDirection);
+                currentUrl.searchParams.delete("p");
     
                 // Redirect to the updated URL
                 window.location.href = currentUrl.toString();
@@ -474,9 +490,7 @@ var mage = (() => {
         });
         var n = 0;
         document.querySelectorAll(".section-item-content.nav-sections-item-content").forEach(menu => {
-            if(menu.id !== "store.menu"){
-                menu.style.display = "none";
-            }
+            menu.style.display = menu.id === "store.menu" ? "block" : "none";
         });
     
         // Select all parent menu items

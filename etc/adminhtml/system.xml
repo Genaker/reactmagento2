@@ -51,7 +51,7 @@
 				<field id="remove" type="select"  sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 					<label>Remove Adobe CSS Junk</label>
 					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-					<comment>Remove Magento's default CSS garbage. You will need add optimized CSS to pub/static/styles-m.css and pub/static/styles-l.css. The files will be automaticaly included if they are exists</comment>
+					<comment>Remove Magento's default CSS garbage. Optimised files from pub/static (styles-m.css, styles-l.css and others) are used instead. The command setup:static-content:deploy copies them from the module. A file that does not exist is ignored and the CSS of the theme stays</comment>
 				</field>
 				<field id="critical" type="select"  sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 					<label>CSS to HTML</label>
@@ -63,6 +63,11 @@
 					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
 					<comment>Desktop: Loads synchronously using document.write() (blocking, before FCP). Mobile: Loads asynchronously with 1500ms delay. Only applies to stylesheets with desktop media queries (min-width). Use GET parameter ?defer-css=true/false to override.</comment>
 					<config_path>react_vue_config/css/defer_css</config_path>
+				</field>
+				<field id="full" type="select" sortOrder="30" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
+					<label>Load the full CSS of the theme after the page</label>
+					<source_model>React\React\Model\Config\Source\FullCssMode</source_model>
+					<comment>The optimised CSS has only the rules that were used when it was made. Content changed in the admin, above all by Page Builder, can need more. The full CSS is loaded after the page and does not block it, but it repeats the rules of the optimised one. Use GET parameter ?full-css=true/false to override.</comment>
 				</field>
 			</group>
 			<group id="product" sortOrder="20" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">

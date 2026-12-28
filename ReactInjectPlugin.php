@@ -88,9 +88,9 @@ class ReactInjectPlugin extends Renderer
         $requestContext = $this->getRequestContext();
 
         // Process assets
-        $assets = $this->processMerge($group->getAll(), $group);
         $attributes = $this->getGroupAttributes($group);
         $type = $group->getProperties()['content_type'] ?? 'css';
+        $assets = $this->getGroupAssets($group, $type, $requestContext);
 
         // Initialize asset variables
         $this->initializeAssetVariables();
@@ -106,9 +106,6 @@ class ReactInjectPlugin extends Renderer
 
             // Process JavaScript optimization
             if ($type === 'js') {
-                if (!is_array($assets)) {
-                    die('<h1>Assets should be an array disable JS merge configuration it is harmful for Magento performance!!!<h1>');
-                }
                 $assets = $this->processJavaScriptOptimization($assets, $requestContext);
             }
 
@@ -133,6 +130,19 @@ class ReactInjectPlugin extends Renderer
         $time = $endTime - $startTime;
         // header("Server-Timing: x-mag-react;dur=" . number_format($time * 1000, 2), false);
         return $result;
+    }
+
+    /**
+     * Files of the group. A merged file can not be replaced by an optimised one, so the merge is skipped where
+     * the optimised files are used.
+     */
+    private function getGroupAssets($group, string $type, array $requestContext): array
+    {
+        if ($type === 'css' && $this->configuration['removeCSSjunk'] && $requestContext['removeController']) {
+            return $group->getAll();
+        }
+        $assets = $this->processMerge($group->getAll(), $group);
+        return is_array($assets) ? $assets : iterator_to_array($assets);
     }
 
     /**
@@ -381,11 +391,14 @@ class ReactInjectPlugin extends Renderer
     private function processLargeCSS(array $assets, $key, $asset, array $requestContext, string $baseURL): array
     {
         if (in_array($requestContext['actionName'], $this->actionFilter) && strpos($asset->getUrl(), 'styles-l')) {
-            $optimisedCSSFileUrlLarge = $baseURL . 'styles-l.css';
-            if ($this->isMinifyEnabled()) {
-                $optimisedCSSFileUrlLarge = $baseURL . 'styles-l.min.css';
+            $pathPrefix = $this->getEffectiveStorePathPrefix($this->getStoreStaticPathPrefix());
+            $optimisedCSSFileUrlLarge = $baseURL . $pathPrefix . 'styles-l.css';
+            $optimisedCSSFilePathLarge = BP . '/pub/static/' . $pathPrefix . 'styles-l.css';
+            $minifiedPathLarge = BP . '/pub/static/' . $pathPrefix . 'styles-l.min.css';
+            if ($this->isMinifyEnabled() && $this->checkFile($minifiedPathLarge)) {
+                $optimisedCSSFileUrlLarge = $baseURL . $pathPrefix . 'styles-l.min.css';
+                $optimisedCSSFilePathLarge = $minifiedPathLarge;
             }
-            $optimisedCSSFilePathLarge = BP . '/pub/static/styles-l.css';
             $this->assetVariables['assetNotOptimisedLarge'] = $asset->getUrl();
 
             if ($this->checkFile($optimisedCSSFilePathLarge)) {
@@ -565,6 +578,30 @@ class ReactInjectPlugin extends Renderer
         // Home CSS
         $result = $this->addHomePageCSSLinks($result, $pageTypes);
 
+        return $this->addFullCSSLinks($result);
+    }
+
+    private function getPreload(): ?Features\ImagePreload
+    {
+        return ObjectManager::getInstance()->get(Features\ImagePreload::class);
+    }
+
+    /**
+     * Name the replaced files of the theme. They stand before the optimised ones, so the optimised rules win.
+     * FullCSS decides whether the page needs them, without its script they are not loaded.
+     */
+    private function addFullCSSLinks(string $result): string
+    {
+        $vars = $this->assetVariables;
+        $mobileReplaced = $vars['assetOptimized'] || $vars['assetProductOptimized']
+            || $vars['assetCategoryOptimized'] || $vars['assetHomeOptimized'];
+        if ($vars['assetNotOptimisedLarge'] && $vars['assetOptimizedLarge']) {
+            $result = sprintf(FullCSS::LINK, $vars['assetNotOptimisedLarge'], 'screen and (min-width: 768px)') . "\n" . $result;
+        }
+        if ($vars['assetNotOptimisedMobile'] && $mobileReplaced) {
+            $result = sprintf(FullCSS::LINK, $vars['assetNotOptimisedMobile'], 'all') . "\n" . $result;
+        }
+
         return $result;
     }
 
@@ -608,7 +645,7 @@ class ReactInjectPlugin extends Renderer
             if ($criticalCSSExists) {
                 // Critical CSS exists: load critical CSS + optimized CSS with print media trick
                 if ($addPreloadHeader && !$this->configuration['criticalCSSHTML']) {
-                    @header('Link: <' . $criticalUrl . '>; rel=preload; as=style', false);
+                    $this->getPreload()?->add('<' . $criticalUrl . '>; rel=preload; as=style');
                     $result = '<link rel="stylesheet" type="text/css" media="all" href="' . $criticalUrl . '" />' . "\n" . $result;
                 } elseif (!$addPreloadHeader) {
                     // For category, always add critical CSS inline

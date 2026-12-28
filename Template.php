@@ -67,10 +67,6 @@ class Template extends MTemplate
         }
         
         // Fall back to GET parameter
-        if (!isset($_GET['css-react'])) {
-            return boolval($this->config->getValue('react_vue_config/junk/remove'));
-        }
-
         if (isset($_GET['css-react']) && $_GET['css-react'] === "false") {
             return false;
         }
@@ -78,8 +74,8 @@ class Template extends MTemplate
             return true;
         }
         
-        // Fall back to config (should not reach here, but safety fallback)
-        return boolval($this->config->getValue('react_vue_config/junk/remove'));
+        // Fall back to config
+        return boolval($this->config->getValue('react_vue_config/css/remove'));
     }
 
     public function deferJS()

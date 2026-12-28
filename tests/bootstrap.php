@@ -14,9 +14,19 @@ echo "\n========== HYBRID BOOTSTRAP: PEST + MAGENTO ==========\n";
 $_ENV['PEST'] = true;
 echo "PEST mode enabled: die() calls will return values instead\n";
 
-// Define BP constant
+// Define BP constant: MAGENTO_ROOT, or the first folder above the module that has app/etc/di.xml
 if (!defined('BP')) {
-    define('BP', dirname(__DIR__, 2)); // Go up 2 levels from tests/ to react-luma root
+    $magentoRoot = rtrim((string)getenv('MAGENTO_ROOT'), '/');
+    for ($folder = dirname(__DIR__); !$magentoRoot && $folder !== dirname($folder); $folder = dirname($folder)) {
+        if (is_file($folder . '/app/etc/di.xml')) {
+            $magentoRoot = $folder;
+        }
+    }
+    if (!is_file($magentoRoot . '/app/etc/di.xml')) {
+        fwrite(STDERR, "Magento is not found. Set MAGENTO_ROOT to its folder.\n");
+        exit(1);
+    }
+    define('BP', $magentoRoot);
     echo "BP defined as: " . BP . "\n";
 } else {
     echo "BP already defined: " . BP . "\n";
@@ -69,6 +79,13 @@ spl_autoload_register(function ($class) {
     
     // Load Magento framework classes
     if (strpos($class, 'Magento\\') === 0) {
+        // A Git checkout of Magento keeps the framework in lib/internal
+        $file = BP . '/lib/internal/' . str_replace('\\', '/', $class) . '.php';
+        if (file_exists($file)) {
+            require_once $file;
+            return true;
+        }
+
         // Try generated code first
         $file = BP . '/generated/code/' . str_replace('\\', '/', $class) . '.php';
         if (file_exists($file)) {
@@ -154,9 +171,12 @@ if (class_exists('Magento\Framework\App\ObjectManager')) {
             if ($type === \Magento\Framework\App\Request\Http::class) {
                 return new class {
                     public function getFullActionName($delimiter = '_') {
-                        return 'catalog_product_view';
+                        return $GLOBALS['reactTestAction'] ?? 'catalog_product_view';
                     }
                 };
+            }
+            if ($type === \Magento\Framework\App\Config\ScopeConfigInterface::class) {
+                return new MockScopeConfig();
             }
             return null;
         }

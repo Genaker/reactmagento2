@@ -1,133 +1,91 @@
 {
-  "styles-m.min.css": {
-    "content": {
-      "urls": [
-        "https://react-luma.cnxt.link",
-        "https://react-luma.cnxt.link/men/bottoms-men/pants-men.html"
-      ],
-      "paths": [
-        "content/react_luma_cnxt_link_1.html",
-        "content/react_luma_cnxt_link_2.html"
-      ]
-    },
+  "defaults": {
+    "theme": "../../../pub/static/frontend/Magento/luma/en_US/css",
     "options": {
+      "urlBase": "frontend/Magento/luma/en_US/",
+      "removeFonts": [
+        "Open Sans"
+      ],
       "safelist": [
         "html",
         "body",
-        "head",
-        "script",
-        "style"
+        "active",
+        "selected",
+        "/^nav-/",
+        "disabled",
+        "/^_/",
+        "/^mage-/",
+        "/^message/",
+        "/^modal/",
+        "/^ui-/",
+        "/^loading/",
+        "/^opt-/",
+        "/^swatch/",
+        "/^minicart/",
+        "/^block-minicart/",
+        "/^field-error/",
+        "/^password-/",
+        "/^old-price/",
+        "/^special-price/",
+        "/^filter/",
+        "/^fotorama/"
       ],
       "ignore": [
         ".debug-*",
         ".test-*",
         ".temp-*",
         ".unused-*"
-      ],
-      "blocklist": [
-        ".deprecated-*",
-        ".old-*",
-        ".legacy-*",
-        ".vendor-prefix-*"
-      ]
-    }
-  },
-  "styles-l.min.css": {
-    "content": {
-      "urls": [
-        "https://react-luma.cnxt.link"
-      ],
-      "paths": [
-        "content/react_luma_cnxt_link_1.html"
       ]
     },
-    "options": {
-      "safelist": [
-        "html",
-        "body",
-        "head",
-        "script",
-        "style"
-      ],
-      "ignore": [
-        ".debug-*",
-        ".test-*"
-      ],
-      "blocklist": [
-        ".deprecated-*",
-        ".old-*"
-      ]
-    }
+    "html": [
+      "<div class=\"price-box price-final_price\"><span class=\"special-price\"><span class=\"price-container\"><span class=\"price-label\"></span><span class=\"price-wrapper\"><span class=\"price\"></span></span></span></span><span class=\"old-price\"><span class=\"price-container\"><span class=\"price-label\"></span><span class=\"price-wrapper\"><span class=\"price\"></span></span></span></span></div>",
+      "<div class=\"page messages\"><div class=\"messages\"><div class=\"message message-success success\"><div><a></a></div></div><div class=\"message message-error error\"><div></div></div><div class=\"message message-notice notice\"><div></div></div><div class=\"message message-warning warning\"><div></div></div></div></div>"
+    ]
   },
-  "product-styles-m.min.css": {
-    "content": {
-      "urls": [
-        "https://react-luma.cnxt.link",
-        "https://react-luma.cnxt.link/men/bottoms-men/pants-men.html"
-      ],
-      "paths": [
-        "content/react_luma_cnxt_link_1.html"
-      ]
+  "files": {
+    "pub/static/home-styles-m.css": {
+      "source": "styles-m.css",
+      "content": {
+        "paths": [
+          "content/home-*.html",
+          "content/common-*.html"
+        ]
+      }
     },
-    "options": {
-      "safelist": [
-        "html",
-        "body",
-        "head",
-        "script",
-        "style",
-        "product-item",
-        "product-image"
-      ],
-      "ignore": [
-        ".debug-*",
-        ".test-*",
-        ".temp-*",
-        ".unused-*",
-        ".product-debug-*"
-      ],
-      "blocklist": [
-        ".deprecated-*",
-        ".old-*",
-        ".legacy-*",
-        ".vendor-prefix-*",
-        ".product-old-*"
-      ]
-    }
-  },
-  "category-styles-m.min.css": {
-    "content": {
-      "urls": [
-        "https://react-luma.cnxt.link/men/bottoms-men/pants-men.html"
-      ],
-      "paths": [
-        "content/react_luma_cnxt_link_2.html"
-      ]
+    "pub/static/category-styles-m.css": {
+      "source": "styles-m.css",
+      "content": {
+        "paths": [
+          "content/category-*.html",
+          "content/search-*.html",
+          "content/common-*.html"
+        ]
+      }
     },
-    "options": {
-      "safelist": [
-        "html",
-        "body",
-        "head",
-        "script",
-        "style",
-        "category-page",
-        "product-grid"
-      ],
-      "ignore": [
-        ".debug-*",
-        ".test-*",
-        ".temp-*",
-        ".unused-*",
-        ".category-debug-*"
-      ],
-      "blocklist": [
-        ".deprecated-*",
-        ".old-*",
-        ".legacy-*",
-        ".vendor-prefix-*",
-        ".category-old-*"
-      ]
+    "pub/static/product-styles-m.css": {
+      "source": "styles-m.css",
+      "content": {
+        "paths": [
+          "content/product-*.html",
+          "content/common-*.html"
+        ]
+      }
+    },
+    "pub/static/styles-m.css": {
+      "source": "styles-m.css",
+      "content": {
+        "paths": [
+          "content/*.html"
+        ]
+      }
+    },
+    "pub/static/styles-l.css": {
+      "source": "styles-l.css",
+      "content": {
+        "paths": [
+          "content/*.html"
+        ]
+      }
     }
   }
-} 
+}

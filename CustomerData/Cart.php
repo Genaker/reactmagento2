@@ -45,10 +45,7 @@ class Cart extends MagentoCart implements SectionSourceInterface
         // Build items HTML
         $itemsHtml = '';
         if (!empty($data['items'])) {
-            // Debug: Show available item data
-            $debugComment = '<!-- Debug: Item data structure -->' . PHP_EOL . '<!-- ' . json_encode($data['items'][0]) . ' -->';
-            
-            $itemsHtml = $debugComment . '
+            $itemsHtml = '
             <div class="items-total">
                 <span class="count">' . $data['summary_count'] . '</span>';
             if ($data['summary_count'] > 1) {

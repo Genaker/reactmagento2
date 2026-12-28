@@ -15,13 +15,20 @@ class DeferJS implements ObserverInterface
     public function execute(\Magento\Framework\Event\Observer $observer)
     {
         $removeAdobeJSJunk = boolval($this->config->getValue('react_vue_config/junk/remove'));
+        if (isset($_GET['js-junk']) && in_array($_GET['js-junk'], ['true', 'false'], true)) {
+            $removeAdobeJSJunk = $_GET['js-junk'] === 'true';
+        }
+        if (isset($_COOKIE['js-junk'])) {
+            $removeAdobeJSJunk = $_COOKIE['js-junk'] === 'true';
+        }
 
         $response = $observer->getEvent()->getData('response');
         if (!$response) {
             return;
         }
         $html = $response->getBody();
-        if ($html == '') {
+        // Only a whole page has a place for the scripts, an answer with data stays as it is
+        if (strripos((string)$html, '</body>') === false) {
             return;
         }
         
@@ -38,7 +45,7 @@ class DeferJS implements ObserverInterface
             preg_match_all($conditionalJsPattern, $html, $_matches);
             $jsHtml = implode('', $_matches[0]);
             $html = preg_replace($conditionalJsPattern, '', $html);
-            $html .= $jsHtml;
+            $html = substr_replace($html, $jsHtml . "\n", strripos($html, '</body>'), 0);
         }
         
         $response->setBody($html);

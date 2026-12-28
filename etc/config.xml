@@ -19,6 +19,7 @@
 				<remove>1</remove>
 				<critical>1</critical>
 				<defer_css>1</defer_css>
+				<full>1</full>
 			</css>
 			<product>
             	<base64_image>1</base64_image>

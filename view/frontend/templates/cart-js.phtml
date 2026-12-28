@@ -227,6 +227,12 @@ document.addEventListener('DOMContentLoaded', function() {
       // Ensure prerender is started (in case pointer down didn't fire)
       prerenderCheckout();
       
+      // The wait gives the prerender time, without it there is nothing to wait for
+      if (!supportsSpeculation) {
+        window.location.href = CHECKOUT_URL;
+        return;
+      }
+
       // Show preloader
       showPreloader();
       
@@ -286,8 +292,8 @@ document.addEventListener('DOMContentLoaded', function() {
                       const parentLink = otherSubmenu.closest('li').querySelector('.level-top');
                       if (parentLink) {
                         parentLink.classList.remove('active');
-                        submenu.style.display = 'none';
                       }
+                      otherSubmenu.style.display = 'none';
                     }
                   });
                   // Show this submenu

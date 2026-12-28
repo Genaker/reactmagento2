@@ -2,7 +2,7 @@
 $product = $this->registry->registry('current_product');
 ?>
 <!-- CSS Footer Start -->
-<?php /* Only Luma Demo Needs this */ if (!$product): ?>
+<?php /* Only Luma Demo Needs this */ if (!$product && is_file(BP . '/pub/media/styles.css')): ?>
 <link  rel="stylesheet"  media="print" onload="this.onload=null;this.media='all';"  href="/media/styles.css" >
 <?php endif; ?>
 

@@ -114,6 +114,11 @@ class PostDeployCopy
             mkdir($destinationDir, 0755, true);
         }
 
+        // In the developer mode the files are links to their sources, a copy through a link would overwrite the source
+        if (is_link($destination)) {
+            unlink($destination);
+        }
+
         if (copy($source, $destination)) {
             $this->logger->debug('Copied file: ' . $source . ' -> ' . $destination);
         } else {

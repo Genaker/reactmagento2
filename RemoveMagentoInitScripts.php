@@ -39,6 +39,9 @@ class RemoveMagentoInitScripts
         if (isset($_GET['js-junk']) && $_GET['js-junk'] === "true") {
             $removeAdobeJSJunk = true;
         }
+        if (isset($_COOKIE['js-junk'])) {
+            $removeAdobeJSJunk = $_COOKIE['js-junk'] === "true";
+        }
 
         if ($removeAdobeJSJunk) {
             $actionName = $request->getFullActionName();
@@ -57,24 +60,8 @@ class RemoveMagentoInitScripts
             //$this->flag = true;
             $endTime = microtime(true);
             $time = $endTime - $startTime;
-            header("Server-Timing: x-mag-init;dur=" . number_format($time * 1000, 2), false);
+            @header("Server-Timing: x-mag-init;dur=" . number_format($time * 1000, 2), false);
         }
-
-        if ($removeAdobeJSJunk) {
-            return $result;
-        }
-
-        $html = $result;
-        if ($html == '') {
-            return $result;
-        }
-        $conditionalJsPattern = '@(?:<script type="text/javascript"|<script)(.*)</script>@msU';
-        preg_match_all($conditionalJsPattern, $html, $_matches);
-        $jsHtml = implode('', $_matches[0]);
-        $html = preg_replace($conditionalJsPattern, '', $html);
-        $html .= $jsHtml;
-
-        $result = $html;
 
         return $result;
     }
