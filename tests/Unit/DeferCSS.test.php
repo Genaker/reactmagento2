@@ -1,7 +1,7 @@
 <?php
 /**
  * Pest test for React\React\DeferCSS
- * Tests CSS deferral logic with document.write() for desktop blocking load
+ * Tests where the wide-screen stylesheet is put
  * 
  * Run: vendor/bin/pest Unit/DeferCSS.test.php
  */
@@ -39,16 +39,6 @@ class DeferCSSTestHelper
         return $this->callMethod('hasDesktopMediaQuery', $linkTag);
     }
     
-    public function extractHref(string $linkTag): string
-    {
-        return $this->callMethod('extractHref', $linkTag);
-    }
-    
-    public function extractMedia(string $linkTag): string
-    {
-        return $this->callMethod('extractMedia', $linkTag);
-    }
-    
     public function deferCSS(string $html): string
     {
         return $this->callMethod('deferCSS', $html);
@@ -79,75 +69,26 @@ test('hasDesktopMediaQuery returns false for mobile media query', function () {
     expect($this->helper->hasDesktopMediaQuery($linkTag))->toBeFalse();
 });
 
-test('extractHref extracts href from link tag', function () {
-    $linkTag = '<link rel="stylesheet" type="text/css" media="screen and (min-width: 768px)" href="https://react-luma.cnxt.link/static/version1765430810/styles-l.min.css" />';
-    
-    $href = $this->helper->extractHref($linkTag);
-    
-    expect($href)->toBe('https://react-luma.cnxt.link/static/version1765430810/styles-l.min.css');
-});
+test('the wide-screen stylesheet goes after the phone styles as a plain link', function () {
+    $wide = '<link rel="stylesheet" type="text/css" media="screen and (min-width: 768px)" href="https://shop.test/static/version1/styles-l.min.css" />';
+    $html = '<html><head>' . $wide . '<link rel="stylesheet" href="category-styles-m.min.css" /></head><body>Test</body></html>';
 
-test('extractMedia extracts media attribute', function () {
-    $linkTag = '<link rel="stylesheet" type="text/css" media="screen and (min-width: 768px)" href="styles-l.css" />';
-    
-    $media = $this->helper->extractMedia($linkTag);
-    
-    expect($media)->toBe('screen and (min-width: 768px)');
-});
-
-test('deferCSS removes link tag and inserts script after mobile styles', function () {
-    $html = '<html><head><link rel="stylesheet" href="category-styles-m.min.css" /><link rel="stylesheet" type="text/css" media="screen and (min-width: 768px)" href="https://react-luma.cnxt.link/static/version1765430810/styles-l.min.css" /></head><body>Test</body></html>';
-    
     $result = $this->helper->deferCSS($html);
-    
-    // Original link tag should be removed
-    expect($result)->not->toContain('<link rel="stylesheet" type="text/css" media="screen and (min-width: 768px)" href="https://react-luma.cnxt.link/static/version1765430810/styles-l.min.css" />');
-    
-    // Preload link should be present for desktop
-    expect($result)->toContain('<link rel="preload"');
-    expect($result)->toContain('as="style"');
-    expect($result)->toContain('fetchpriority="high"');
-    expect($result)->toContain('https://react-luma.cnxt.link/static/version1765430810/styles-l.min.css');
-    
-    // Script should be present with no-defer attribute
-    expect($result)->toContain('<script no-defer>');
-    expect($result)->toContain('window.matchMedia("(min-width: 768px)")');
-    expect($result)->toContain('document.write');
-    expect($result)->toContain('setTimeout');
-    
-    // Script should be after mobile styles but before desktop styles
-    preg_match('/<head[^>]*>(.*?)<\/head>/s', $result, $headMatches);
-    if (isset($headMatches[1])) {
-        $headContent = $headMatches[1];
-        expect($headContent)->toContain('<link rel="preload"');
-        expect($headContent)->toContain('<script no-defer>');
-        // Verify preload and script come after mobile styles
-        $mobileStylePos = strpos($headContent, 'category-styles-m.min.css');
-        $preloadPos = strpos($headContent, '<link rel="preload"');
-        $scriptPos = strpos($headContent, '<script no-defer>');
-        if ($mobileStylePos !== false && $preloadPos !== false) {
-            expect($preloadPos)->toBeGreaterThan($mobileStylePos);
-        }
-        if ($mobileStylePos !== false && $scriptPos !== false) {
-            expect($scriptPos)->toBeGreaterThan($mobileStylePos);
-        }
-    }
+
+    // The browser itself loads a stylesheet late when its media does not match the screen
+    expect(substr_count($result, $wide))->toBe(1);
+    expect(strpos($result, $wide))->toBeGreaterThan(strpos($result, 'category-styles-m.min.css'));
+    expect(strpos($result, $wide))->toBeLessThan(strpos($result, '</head>'));
 });
 
-test('deferCSS uses document.write for desktop blocking load', function () {
+test('no script and no document.write is needed for the wide-screen stylesheet', function () {
     $html = '<html><head><link rel="stylesheet" type="text/css" media="screen and (min-width: 768px)" href="styles-l.css" /></head><body>Test</body></html>';
-    
+
     $result = $this->helper->deferCSS($html);
-    
-    // Should contain document.write for desktop
-    expect($result)->toContain('document.write');
-    expect($result)->toContain('isDesktop = window.matchMedia("(min-width: 768px)").matches');
-    expect($result)->toContain('if (isDesktop)');
-    
-    // Should contain setTimeout for mobile
-    expect($result)->toContain('setTimeout(function ()');
-    // Note: The actual implementation uses 0ms delay, not 1500ms
-    // The test checks for setTimeout presence, delay value may vary
+
+    expect($result)->not->toContain('<script');
+    expect($result)->not->toContain('document.write');
+    expect($result)->not->toContain('rel="preload"');
 });
 
 test('deferCSS does not defer styles-l.css without desktop media query', function () {

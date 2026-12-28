@@ -14,6 +14,7 @@
 			<junk>
 				<remove>1</remove>
 				<defer_js>1</defer_js>
+				<after_paint>1</after_paint>
 			</junk>
 			<css>
 				<remove>1</remove>
@@ -22,7 +23,7 @@
 				<full>0</full>
 			</css>
 			<product>
-            	<base64_image>1</base64_image>
+            	<base64_image>0</base64_image>
 			</product>
 		</react_vue_config>
 	</default>

@@ -91,7 +91,7 @@ test('the full CSS can be switched by the address', function () {
 test('scripts move to the end of the page in their order', function () {
     $html = '<html><head><script src="a.js"></script><script no-defer>keep()</script></head><body><p>x</p><script>b()</script></body></html>';
 
-    expect(observe(new DeferJS(new MockScopeConfig()), $html))->toBe(
+    expect(observe(new DeferJS(new MockScopeConfig(['react_vue_config/junk/after_paint' => '0'])), $html))->toBe(
         '<html><head><script no-defer>keep()</script></head><body><p>x</p><script src="a.js"></script><script>b()</script>' . "\n</body></html>"
     );
 });

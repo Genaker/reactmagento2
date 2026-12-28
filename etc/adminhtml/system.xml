@@ -45,6 +45,13 @@
 					<comment>Move JavaScript files to the bottom of the page for better performance. Scripts with no-defer attribute are preserved in their original position. Use GET parameter ?defer-js=true/false to override.</comment>
 					<config_path>react_vue_config/junk/defer_js</config_path>
 				</field>
+				<field id="after_paint" type="select"  sortOrder="30" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
+					<label>Run Deferred JS After First Paint</label>
+					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+					<comment>The scripts moved to the bottom are preloaded and start right after the first frame is painted, so they cannot delay it. Use GET parameter ?defer-js=paint/bottom to override.</comment>
+					<config_path>react_vue_config/junk/after_paint</config_path>
+					<depends><field id="defer_js">1</field></depends>
+				</field>
 			</group>
 			<group id="css" sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 				<label>Magento CSS configuration</label>
@@ -75,7 +82,7 @@
 				<field id="base64_image" type="select"  sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 					<label>Enable Base64 Image Encoding</label>
 					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-					<comment>Convert mobile product images to base64 format. Can improve LCP by 0.1-0.2s but increases HTML size.</comment>
+					<comment>Put the main product image of a phone into the HTML as base64. Off by default: the HTML becomes almost twice as large and Lighthouse shows a later LCP (1.9 s against 1.2 s on Luma with the sample data).</comment>
 				</field>
 			</group>
 		</section>

@@ -115,3 +115,79 @@ test('shouldDeferJS defaults to true when config is not set', function () {
 });
 
 
+
+/**
+ * Runs the observer over a page and gives the page back
+ */
+function deferredPage(string $html, array $config = []): string
+{
+    $response = new class ($html) {
+        public function __construct(public string $body)
+        {
+        }
+
+        public function getBody()
+        {
+            return $this->body;
+        }
+
+        public function setBody($body)
+        {
+            $this->body = $body;
+        }
+    };
+    $observer = new \Magento\Framework\Event\Observer(['event' => new \Magento\Framework\DataObject(['response' => $response])]);
+    (new \React\React\DeferJS(new MockScopeConfig($config + ['react_vue_config/junk/remove' => '0'])))->execute($observer);
+
+    return $response->body;
+}
+
+const PAGE_WITH_SCRIPTS = '<html><head><script src="https://shop.test/static/frontend/Magento/luma/en_US/requirejs/require.js"></script><script no-defer>var early = 1;</script></head>'
+    . '<body><p>Text</p><script type="text/x-magento-init">{"*":{}}</script><script>require([], function () {});</script></body></html>';
+
+test('the scripts wait for the first paint in a template and their files are preloaded', function () {
+    unset($_GET['defer-js']);
+    $page = deferredPage(PAGE_WITH_SCRIPTS);
+
+    expect($page)->toContain('<link rel="preload" as="script" href="https://shop.test/static/frontend/Magento/luma/en_US/requirejs/require.js">');
+    preg_match('@<template id="scripts-after-paint">(.*)</template>@s', $page, $template);
+    expect($template[1])->toContain('<script src="https://shop.test/static/frontend/Magento/luma/en_US/requirejs/require.js"></script>');
+    expect($template[1])->toContain('text/x-magento-init');
+    expect($template[1])->toContain('require([], function () {});');
+    // A script marked no-defer stays where it was, the loader itself is the only script outside the template
+    expect($page)->toContain('<head><script no-defer>var early = 1;</script></head>');
+    expect($page)->toContain('</template><script async src="https://shop.test/static/frontend/Magento/luma/en_US/React_React/js/after-paint.js"></script>');
+    expect($page)->not->toContain('requestAnimationFrame');
+    expect(strpos($page, '</template>'))->toBeLessThan(strripos($page, '</body>'));
+});
+
+test('the scripts only move to the bottom when waiting for the paint is switched off', function () {
+    unset($_GET['defer-js']);
+    $page = deferredPage(PAGE_WITH_SCRIPTS, ['react_vue_config/junk/after_paint' => '0']);
+
+    expect($page)->not->toContain('scripts-after-paint');
+    expect($page)->toContain('<p>Text</p><script src="https://shop.test/static/frontend/Magento/luma/en_US/requirejs/require.js"></script>');
+});
+
+test('the address chooses between the paint and the bottom', function () {
+    $_GET['defer-js'] = 'bottom';
+    expect(deferredPage(PAGE_WITH_SCRIPTS))->not->toContain('scripts-after-paint');
+    $_GET['defer-js'] = 'paint';
+    expect(deferredPage(PAGE_WITH_SCRIPTS, ['react_vue_config/junk/after_paint' => '0']))->toContain('scripts-after-paint');
+    unset($_GET['defer-js']);
+});
+
+test('a page whose scripts are not moved has no loader', function () {
+    unset($_GET['defer-js']);
+    $page = deferredPage(PAGE_WITH_SCRIPTS, ['react_vue_config/junk/defer_js' => '0']);
+
+    expect($page)->toBe(PAGE_WITH_SCRIPTS);
+});
+
+test('a page without require.js keeps its scripts at the bottom', function () {
+    unset($_GET['defer-js']);
+    $page = deferredPage('<html><head><script src="https://shop.test/other.js"></script></head><body><p>Text</p></body></html>');
+
+    expect($page)->not->toContain('scripts-after-paint');
+    expect($page)->toContain('<p>Text</p><script src="https://shop.test/other.js"></script>');
+});

@@ -45,10 +45,47 @@ class DeferJS implements ObserverInterface
             preg_match_all($conditionalJsPattern, $html, $_matches);
             $jsHtml = implode('', $_matches[0]);
             $html = preg_replace($conditionalJsPattern, '', $html);
+            if ($this->isAfterPaint()) {
+                $jsHtml = $this->afterPaint($jsHtml);
+            }
             $html = substr_replace($html, $jsHtml . "\n", strripos($html, '</body>'), 0);
         }
         
         $response->setBody($html);
+    }
+
+    /**
+     * The scripts wait in a template until the first frame is painted, the files are preloaded meanwhile
+     */
+    private function afterPaint(string $scripts): string
+    {
+        preg_match_all('@<script[^>]*\ssrc="([^"]+)"@', $scripts, $files);
+        $preload = '';
+        foreach (array_unique($files[1]) as $file) {
+            $preload .= '<link rel="preload" as="script" href="' . $file . '">';
+        }
+        // The loader is a file of the module: a strict Content Security Policy, as on the checkout, blocks inline code.
+        // Its address is made from the address of require.js, a page from the cache has no theme to ask
+        if (!preg_match('@<script[^>]*\ssrc="([^"]+/)requirejs/require(\.min)?\.js"@', $scripts, $theme)) {
+            return $scripts;
+        }
+        $loader = $theme[1] . 'React_React/js/after-paint.js';
+
+        return $preload . '<template id="scripts-after-paint">' . $scripts . '</template>'
+            . '<script async src="' . $loader . '"></script>';
+    }
+
+    /**
+     * Whether the moved scripts also wait for the first frame: ?defer-js=paint or ?defer-js=bottom, then the setting
+     */
+    private function isAfterPaint(): bool
+    {
+        if (in_array($_GET['defer-js'] ?? '', ['paint', 'bottom'], true)) {
+            return $_GET['defer-js'] === 'paint';
+        }
+        $configValue = $this->config->getValue('react_vue_config/junk/after_paint');
+
+        return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
 
     private function shouldDeferJS(): bool
@@ -57,7 +94,7 @@ class DeferJS implements ObserverInterface
         if (isset($_GET['defer-js']) && $_GET['defer-js'] === "false") {
             return false;
         }
-        if (isset($_GET['defer-js']) && $_GET['defer-js'] === "true") {
+        if (isset($_GET['defer-js']) && in_array($_GET['defer-js'], ['true', 'paint', 'bottom'], true)) {
             return true;
         }
         
