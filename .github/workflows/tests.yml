@@ -1,0 +1,120 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # The module needs no special Magento. This one runs without a search server, so the tests need one container less.
+  MAGENTO: Genaker/postgento
+jobs:
+  unit:
+    name: Unit tests, purge tool, Knockout
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: module, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.MAGENTO }}", path: magento, persist-credentials: false }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.4", tools: "composer:v2", coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install dependencies
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+        run: |
+          composer install -d magento --no-dev --no-interaction --no-progress --ignore-platform-reqs
+          composer install -d module/tests --no-interaction --no-progress
+          npm install --prefix module --no-audit --no-fund
+      - name: Unit tests
+        run: cd module/tests && MAGENTO_ROOT=$GITHUB_WORKSPACE/magento vendor/bin/pest
+      - name: Purge tool and Knockout
+        run: cd module && MAGENTO_ROOT=$GITHUB_WORKSPACE/magento npm test
+
+  shop:
+    name: Browser and PageSpeed
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env: { POSTGRES_USER: magento, POSTGRES_PASSWORD: magento, POSTGRES_DB: magento }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U magento" --health-interval 5s --health-retries 20
+    env:
+      SHOP_URL: http://127.0.0.1:8080/
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: "${{ env.MAGENTO }}", path: magento, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: magento/app/code/React/React, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: mage-os/mirror-magento2-sample-data, path: sample-data, persist-credentials: false }
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, intl, gd, soap, xsl, zip, bcmath, sockets, sodium, ftp, opcache
+          ini-values: memory_limit=-1, opcache.enable_cli=1
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Install the shop with the demo products
+        working-directory: magento
+        env:
+          COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+        run: |
+          composer install --no-dev --no-interaction --no-progress
+          php -f ../sample-data/dev/tools/build-sample-data.php -- --ce-source="$PWD"
+          bin/magento setup:install --no-interaction --db-host=127.0.0.1 --db-name=magento --db-user=magento \
+            --db-password=magento --base-url=$SHOP_URL --use-rewrites=1 --backend-frontname=admin --admin-user=admin \
+            --admin-password=Test12345x --admin-email=admin@example.com --admin-firstname=Admin --admin-lastname=User \
+            --search-engine=postgres
+          bin/magento config:set react_vue_config/junk/remove 0
+          bin/magento indexer:reindex
+
+      - name: Production mode, the module puts its CSS into pub/static
+        working-directory: magento
+        run: |
+          bin/magento deploy:mode:set production
+          ls -l pub/static/*.min.css
+          bin/magento cache:flush
+
+      - name: Install the test tools
+        working-directory: magento/app/code/React/React/tests
+        run: |
+          npm install --prefix Browser --no-audit --no-fund
+          npm install --prefix PageSpeed --no-audit --no-fund
+
+      - name: Start the shop
+        working-directory: magento
+        run: |
+          PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8081 -t pub phpserver/router.php > "$RUNNER_TEMP/php.log" 2>&1 &
+          node app/code/React/React/tests/PageSpeed/proxy.mjs 8080 8081 &
+          for i in $(seq 30); do curl -fso /dev/null $SHOP_URL && break; sleep 2; done
+          curl -fs $SHOP_URL | grep -o 'href="[^"]*styles[^"]*"'
+
+      - name: Browser tests in both modes
+        working-directory: magento/app/code/React/React/tests/Browser
+        run: npx playwright test
+
+      - name: PageSpeed (Lighthouse)
+        if: ${{ !cancelled() }}
+        working-directory: magento/app/code/React/React/tests/PageSpeed
+        run: |
+          node pagespeed.mjs mobile 3
+          node pagespeed.mjs desktop 1
+
+      - name: Logs
+        if: failure()
+        run: tail -n 40 magento/var/log/*.log "$RUNNER_TEMP/php.log" | cut -c1-600
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-report, path: magento/app/code/React/React/tests/Browser/playwright-report }
