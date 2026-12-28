@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+    The first picture of a product page for phones. A theme changes the size and the values below in its own etc/view.xml.
+-->
+<view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
+    <media>
+        <images module="Magento_Catalog">
+            <!-- As wide as the gallery on the widest phone that gets it, and of the shape of product_page_image_medium -->
+            <image id="product_page_image_mobile_small" type="image">
+                <width>400</width>
+                <height>400</height>
+            </image>
+        </images>
+    </media>
+    <vars module="React_React">
+        <!-- JPEG quality of product_page_image_mobile_small, the other images keep the quality of the shop -->
+        <var name="mobile_small_image_quality">75</var>
+        <!-- The widest screen, in px, that gets product_page_image_mobile_small; wider ones get product_page_image_medium -->
+        <var name="mobile_small_image_max_screen">430</var>
+    </vars>
+</view>

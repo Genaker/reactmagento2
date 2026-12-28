@@ -22,7 +22,7 @@ $mobileImage = $block->getMobileImageUrl();
                href="<?= $escaper->escapeUrl($image['videoUrl'] ?: $image['full']) ?>">
                 <picture>
                     <?php if ($number === 0 && $mobileImage): ?>
-                        <source media="(max-width: 600px)" srcset="<?= $escaper->escapeHtml($mobileImage) ?>"/>
+                        <source media="<?= $escaper->escapeHtmlAttr($block->getMobileImageMedia()) ?>" srcset="<?= $escaper->escapeHtml($mobileImage) ?>"/>
                     <?php endif ?>
                     <img src="<?= $escaper->escapeUrl($image['img']) ?>"
                          alt="<?= $escaper->escapeHtmlAttr($image['caption']) ?>"

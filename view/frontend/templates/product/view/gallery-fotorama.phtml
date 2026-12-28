@@ -11,13 +11,10 @@
  */
 $imageWidth = $block->getImageAttribute('product_page_image_medium', 'width');
 $imageHeight = $block->getImageAttribute('product_page_image_medium', 'height');
-// Fotorama shows an image in its own size and never larger, so the picture for phones is as wide as the frame
-// of the widest phone it is given to, and has the shape of the frame
-$mobileWidth = 400;
-$mobileMedia = '(max-width: ' . ($mobileWidth + 30) . 'px)';
-$mobileImage = $imageWidth && $imageHeight
-    ? $block->getMobileImageUrl($mobileWidth, (int)round($mobileWidth * $imageHeight / $imageWidth), $mobileMedia, 75)
-    : '';
+// Fotorama shows an image in its own size and never larger, so the picture for phones (product_page_image_mobile_small
+// in etc/view.xml) has to be as wide as the frame on the widest screen that gets it, and of the shape of the frame
+$mobileImage = $block->getMobileImageUrl();
+$mobileMedia = $block->getMobileImageMedia();
 $mainImageData = $block->getViewModel()->getMainProductImage();
 ?>
 

@@ -5,6 +5,7 @@ namespace React\React\Block\Product\View;
 use Magento\Catalog\Block\Product\View\Gallery as MagentoGallery;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use React\React\Features\ImagePreload;
+use React\React\Model\MobileImage;
 use React\React\Settings;
 
 class Gallery extends MagentoGallery
@@ -34,7 +35,8 @@ class Gallery extends MagentoGallery
         array $data = [],
         ?\Magento\Catalog\Model\Product\Gallery\ImagesConfigFactoryInterface $imagesConfigFactory = null,
         array $galleryImagesConfig = [],
-        ?\Magento\Catalog\Model\Product\Image\UrlBuilder $urlBuilder = null
+        ?\Magento\Catalog\Model\Product\Image\UrlBuilder $urlBuilder = null,
+        private ?MobileImage $mobileImage = null
     ) {
         $this->imagePreload = $imagePreload;
         parent::__construct($context, $arrayUtils, $jsonEncoder, $data, $imagesConfigFactory, $galleryImagesConfig, $urlBuilder);
@@ -60,29 +62,40 @@ class Gallery extends MagentoGallery
     }
 
     /**
-     * A small main image for phones. It is preloaded, or is a part of the page if the setting says so
+     * The first picture for a phone: the image product_page_image_mobile_small of etc/view.xml
      */
-    /**
-     * The first picture for a phone. The HTML gallery crops it by CSS; Fotorama needs the shape of its frame
-     */
-    public function getMobileImageUrl(
-        int $width = 365,
-        int $height = 260,
-        string $media = '(max-width: 600px)',
-        int $quality = 90
-    ): string {
+    public function getMobileImageUrl(): string
+    {
         $helper = $this->getData('imageHelper');
         if (!$helper || !$this->getProduct()->getImage() || $this->getProduct()->getImage() === 'no_selection') {
             return '';
         }
-        $url = $helper->init($this->getProduct(), 'product_page_image_medium')
-            ->resize($width, $height)->keepAspectRatio(true)->setQuality($quality)->getUrl();
+        $helper->init($this->getProduct(), MobileImage::ID);
+        if ($quality = $this->getMobileImage()->getQuality()) {
+            // the file is made here when it is not there yet, with the quality that its name was built with
+            $helper->setQuality($quality);
+        }
+        $url = $helper->getUrl();
         if ($this->settings->isImageInPage() && ($data = $this->readImage($url))) {
             return $data;
         }
-        $this->preloadMobileImage($url, false, $media);
+        $this->preloadMobileImage($url, false, $this->getMobileImageMedia());
 
         return $url;
+    }
+
+    /**
+     * The screens that get the first picture for a phone, as a media query
+     */
+    public function getMobileImageMedia(): string
+    {
+        return $this->getMobileImage()->getMedia();
+    }
+
+    private function getMobileImage(): MobileImage
+    {
+        return $this->mobileImage
+            ?? $this->mobileImage = \Magento\Framework\App\ObjectManager::getInstance()->get(MobileImage::class);
     }
 
     public function isMagentoJsRemoved(): bool
