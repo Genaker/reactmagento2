@@ -42,6 +42,17 @@ class Template extends MTemplate
 
     public function removeAdobeJSJunk()
     {
+        // Magento's scripts are removed only on the optimised pages. The checkout and the rest keep them,
+        // so the replacement scripts of the module have nothing to replace there. A block knows its page;
+        // the page renderer, which also asks here, decides by page itself
+        // Asked before Magento has found the page, the request has no controller yet: then the setting decides
+        $request = $this->getRequest();
+        if ($request && $request->getControllerName()
+            && !in_array($request->getFullActionName(), ReactInjectPlugin::OPTIMISED_PAGES, true)
+        ) {
+            return false;
+        }
+
         // Check cookie first
         if (isset($_COOKIE['js-junk'])) {
             return $_COOKIE['js-junk'] === "true";

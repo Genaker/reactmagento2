@@ -22,7 +22,9 @@ export function watch(page) {
     });
     page.on('console', message => {
         if (message.type() === 'error' && !message.text().includes('Failed to load resource')) {
-            problems.push(`console: ${message.text().slice(0, 200)}`);
+            const text = message.text();
+            // The end of a long message says whether the browser blocked something or only reported it
+            problems.push(`console: ${text.length > 300 ? `${text.slice(0, 200)} … ${text.slice(-90)}` : text}`);
         }
     });
     return problems;

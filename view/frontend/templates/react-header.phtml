@@ -13,24 +13,28 @@ if ($isProductPage && $criticalCSSHTML) {
 </style>
 <?php
 }?>
-<script>
 <?php
 $product = $this->registry->registry('current_product');
 $request = $this->getRequest();
-$controller = $request->getControllerName();
-$action = $request->getActionName();
-$fullAction = $request->getFullActionName();
 $currentUrl = $block->getUrl('*/*/*', ['_current' => true, '_use_rewrite' => true]);
-$uenc = base64_encode($currentUrl);
-
-if ($product) {?>
-window.productType = "<?=$product->getTypeId();?>";
-<?php }?>
-window.curentUenc = "<?=$uenc?>";
-window.controller = "<?=$controller?>";
-window.action = "<?=$action?>";
-window.fullAction = "<?=$fullAction?>";
-</script>
+$pageData = [
+    'curentUenc' => base64_encode($currentUrl),
+    'controller' => $request->getControllerName(),
+    'action' => $request->getActionName(),
+    'fullAction' => $request->getFullActionName(),
+];
+if ($product) {
+    $pageData['productType'] = $product->getTypeId();
+}
+$pageScript = '';
+foreach ($pageData as $name => $value) {
+    $pageScript .= 'window.' . $name . ' = ' . json_encode((string) $value, JSON_HEX_TAG | JSON_HEX_AMP) . ";\n";
+}
+// Magento's renderer signs the script, so the Content Security Policy of the checkout accepts it
+echo isset($secureRenderer)
+    ? /* @noEscape */ $secureRenderer->renderTag('script', [], $pageScript, false)
+    : '<script>' . $pageScript . '</script>';
+?>
 
 
 <?php 

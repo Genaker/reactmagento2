@@ -79,12 +79,13 @@ test('the cart page changes the quantity', async ({ page }) => {
 test('the mini cart leads to a checkout that works', async ({ page }) => {
     await addSimple(page);
     await page.locator('.action.showcart').click();
+    // Watched from before the checkout opens: its first scripts run before the address is the checkout's
+    const problems = watch(page);
     await page.locator('#top-cart-btn-checkout').click();
     await expect(page).toHaveURL(/checkout\/?(#.*)?$/);
-    const problems = watch(page);
     await expect(page.locator('#checkout #customer-email')).toBeVisible({ timeout: 30000 })
         .catch(error => { throw new Error(`${error.message}\nThe browser said:\n${problems.join('\n')}`); });
     await expect(page.locator('select[name="country_id"]').first()).toBeVisible({ timeout: 30000 });
     // The module adds no inline script that the Content Security Policy of the checkout refuses
-    expect(problems.filter(problem => /Content Security Policy/.test(problem))).toEqual([]);
+    expect(problems.filter(problem => /Content Security Policy/.test(problem) && !/report-only/.test(problem))).toEqual([]);
 });
