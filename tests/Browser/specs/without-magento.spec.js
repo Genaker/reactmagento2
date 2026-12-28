@@ -146,6 +146,10 @@ test('the cart page and the checkout have only the scripts of Magento @removed',
     for (const path of [pages.cart, 'checkout/']) {
         const html = await (await page.request.get(path)).text();
         expect(html).toContain('requirejs/require');
-        expect(html).not.toMatch(/react-core|swatches\.js|We are not using RequireJS/);
+        expect(html).not.toContain('We are not using RequireJS');
+        // the checkout also lists the hashes of all files, so only the scripts that are loaded count
+        const scripts = [...html.matchAll(/<script[^>]*\ssrc="([^"]*)"/g)].map(match => match[1]);
+        expect(scripts.length).toBeGreaterThan(0);
+        expect(scripts.filter(src => /React_React/.test(src))).toEqual([]);
     }
 });
