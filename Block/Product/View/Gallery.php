@@ -16,6 +16,11 @@ class Gallery extends MagentoGallery
     protected $imagePreload;
 
     /**
+     * @var \Magento\Catalog\Model\Product\Image\UrlBuilder|null
+     */
+    private $imageUrls;
+
+    /**
      * @param \Magento\Catalog\Block\Product\Context $context
      * @param \Magento\Framework\Stdlib\ArrayUtils $arrayUtils
      * @param \Magento\Framework\Json\EncoderInterface $jsonEncoder
@@ -39,6 +44,7 @@ class Gallery extends MagentoGallery
         private ?MobileImage $mobileImage = null
     ) {
         $this->imagePreload = $imagePreload;
+        $this->imageUrls = $urlBuilder;
         parent::__construct($context, $arrayUtils, $jsonEncoder, $data, $imagesConfigFactory, $galleryImagesConfig, $urlBuilder);
     }
 
@@ -66,16 +72,15 @@ class Gallery extends MagentoGallery
      */
     public function getMobileImageUrl(): string
     {
-        $helper = $this->getData('imageHelper');
-        if (!$helper || !$this->getProduct()->getImage() || $this->getProduct()->getImage() === 'no_selection') {
+        $file = $this->getProduct()->getImage();
+        if (!$file || $file === 'no_selection') {
             return '';
         }
-        $helper->init($this->getProduct(), MobileImage::ID);
-        if ($quality = $this->getMobileImage()->getQuality()) {
-            // the file is made here when it is not there yet, with the quality that its name was built with
-            $helper->setQuality($quality);
-        }
-        $url = $helper->getUrl();
+        // The address by the id of the image, as Magento makes the addresses of its gallery;
+        // the file is made at its first request
+        $urls = $this->imageUrls ?? \Magento\Framework\App\ObjectManager::getInstance()
+            ->get(\Magento\Catalog\Model\Product\Image\UrlBuilder::class);
+        $url = $urls->getUrl($file, MobileImage::ID);
         if ($this->settings->isImageInPage() && ($data = $this->readImage($url))) {
             return $data;
         }

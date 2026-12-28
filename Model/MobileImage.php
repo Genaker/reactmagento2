@@ -2,10 +2,8 @@
 
 namespace React\React\Model;
 
-use Magento\Framework\App\Cache\Type\Config as ConfigCache;
-use Magento\Framework\App\CacheInterface;
+use Magento\Framework\Config\View;
 use Magento\Framework\View\ConfigInterface;
-use Magento\Theme\Model\ResourceModel\Theme\CollectionFactory as ThemeCollectionFactory;
 
 /**
  * The first picture of a product page for phones, as etc/view.xml describes it:
@@ -13,25 +11,14 @@ use Magento\Theme\Model\ResourceModel\Theme\CollectionFactory as ThemeCollection
  */
 class MobileImage
 {
+    /** The id of the image in etc/view.xml */
     public const ID = 'product_page_image_mobile_small';
 
-    private const CACHE_KEY = 'react_mobile_small_image_qualities';
+    /** Under this name the JPEG quality travels with the attributes of the image to the code that resizes it */
+    public const QUALITY_KEY = 'react_quality';
 
-    private ?array $qualities = null;
-
-    public function __construct(
-        private ConfigInterface $viewConfig,
-        private ThemeCollectionFactory $themes,
-        private CacheInterface $cache
-    ) {
-    }
-
-    /**
-     * JPEG quality for the theme of the page, 0 when the theme sets none
-     */
-    public function getQuality(): int
+    public function __construct(private ConfigInterface $viewConfig)
     {
-        return (int)$this->viewConfig->getViewConfig()->getVarValue('React_React', 'mobile_small_image_quality');
     }
 
     /**
@@ -45,40 +32,12 @@ class MobileImage
     }
 
     /**
-     * JPEG quality for an image of this type and size, null when it is not the picture for phones.
-     *
-     * Asked where no page and no theme is known (bin/magento catalog:images:resize, pub/get.php),
-     * so the sizes of all frontend themes are looked up, once.
+     * JPEG quality that a theme sets for the picture, null when it sets none
      */
-    public function getQualityFor($type, $width, $height): ?int
+    public function getQuality(View $themeConfig): ?int
     {
-        return $this->getQualities()[$type . ':' . (int)$width . 'x' . (int)$height] ?? null;
-    }
+        $quality = (int)$themeConfig->getVarValue('React_React', 'mobile_small_image_quality');
 
-    private function getQualities(): array
-    {
-        if ($this->qualities !== null) {
-            return $this->qualities;
-        }
-        $cached = $this->cache->load(self::CACHE_KEY);
-        if ($cached !== false) {
-            return $this->qualities = (array)json_decode($cached, true);
-        }
-        $this->qualities = [];
-        foreach ($this->themes->create()->loadRegisteredThemes() as $theme) {
-            if ($theme->getArea() !== 'frontend') {
-                continue;
-            }
-            $config = $this->viewConfig->getViewConfig(['area' => 'frontend', 'themeModel' => $theme]);
-            $image = $config->getMediaAttributes('Magento_Catalog', 'images', self::ID);
-            $quality = (int)$config->getVarValue('React_React', 'mobile_small_image_quality');
-            if ($image && $quality > 0 && $quality <= 100) {
-                $key = ($image['type'] ?? '') . ':' . (int)($image['width'] ?? 0) . 'x' . (int)($image['height'] ?? 0);
-                $this->qualities[$key] = $quality;
-            }
-        }
-        $this->cache->save(json_encode($this->qualities), self::CACHE_KEY, [ConfigCache::CACHE_TAG]);
-
-        return $this->qualities;
+        return $quality > 0 && $quality <= 100 ? $quality : null;
     }
 }

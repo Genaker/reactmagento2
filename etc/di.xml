@@ -30,6 +30,9 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Framework\Config\View">
+        <plugin name="react_mobile_image_by_role" type="React\React\Plugin\MobileImageByRole"/>
+    </type>
     <type name="Magento\Catalog\Model\Product\Image\ParamsBuilder">
         <plugin name="react_mobile_image_quality" type="React\React\Plugin\MobileImageQuality"/>
     </type>
