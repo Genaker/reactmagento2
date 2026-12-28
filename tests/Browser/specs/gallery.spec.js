@@ -147,3 +147,37 @@ test('a shop can keep the Fotorama gallery of Magento, with its styles @deferred
     expect(files.filter(file => /gallery\.(min\.)?css/.test(file))).toHaveLength(1);
     expect(files.filter(file => /html-gallery\.js/.test(file))).toEqual([]);
 });
+
+test('the styles of Fotorama do not hold the first paint, the scripts wait for them @deferred', async ({ page }) => {
+    await page.goto(`${pages.configurable}?gallery=fotorama`);
+    await expect(page.locator('.fotorama__stage')).toBeVisible({ timeout: 20000 });
+    expect(await page.locator('head link[href*="gallery/gallery"]').count()).toBe(0);
+    expect(await page.locator('body link[data-scripts-wait][href*="gallery/gallery"]').count()).toBe(1);
+    // the styles were in before the gallery was built: its frame has its place over the whole stage
+    expect(await page.locator('.fotorama__stage__frame.fotorama__active').evaluate(frame => getComputedStyle(frame).position)).toBe('absolute');
+});
+
+test('Fotorama keeps the image of the page, a phone gets a smaller picture @deferred', async ({ page, isMobile }) => {
+    await page.addInitScript(() => {
+        new MutationObserver(() => {
+            window.firstImage = window.firstImage || document.querySelector('.gallery-placeholder__image');
+        }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(`${pages.configurable}?gallery=fotorama`);
+    await expect(page.locator('.fotorama__stage')).toBeVisible({ timeout: 20000 });
+    // Only a Fotorama with the option startframe takes the image of the page; an older one works as it always did
+    test.skip(await page.locator('[data-gallery-start="frame"]').count() === 0, 'the Fotorama of this Magento makes its own image');
+
+    const image = page.locator('.fotorama__stage__frame.fotorama__active img');
+    await expect(image).toHaveCount(1);
+    expect(await image.evaluate(element => element === window.firstImage)).toBe(true);
+    const shown = await image.evaluate(element => ({ current: element.currentSrc, full: element.src, natural: element.naturalWidth, width: element.getBoundingClientRect().width }));
+    if (isMobile) {
+        expect(shown.current).not.toBe(shown.full);
+        expect(shown.natural).toBeLessThan(700);
+        // the smaller picture still fills the frame
+        expect(shown.natural).toBeGreaterThanOrEqual(Math.floor(shown.width));
+    } else {
+        expect(shown.current).toBe(shown.full);
+    }
+});

@@ -48,10 +48,32 @@ class DeferJS implements ObserverInterface
             if ($this->isAfterPaint()) {
                 $jsHtml = $this->afterPaint($jsHtml);
             }
+            $jsHtml = $this->stylesOfScripts($html) . $jsHtml;
             $html = substr_replace($html, $jsHtml . "\n", strripos($html, '</body>'), 0);
         }
         
         $response->setBody($html);
+    }
+
+    /**
+     * Takes the styles that only a script needs out of the head and gives them back for the place before the scripts.
+     *
+     * The page before the scripts does not use the styles of Fotorama, so they must not hold its first paint.
+     * The scripts wait for them: a stylesheet before a script holds the script, and the loader of the module
+     * waits for every link with data-scripts-wait.
+     */
+    private function stylesOfScripts(string &$html): string
+    {
+        $pattern = '@<link\b[^>]*\shref="[^"]*/mage/gallery/gallery(?:\.min)?\.css"[^>]*>@i';
+        if (!preg_match_all($pattern, $html, $links)) {
+            return '';
+        }
+        $html = preg_replace($pattern, '', $html);
+
+        return implode('', array_map(
+            static fn (string $link) => preg_replace('@^<link\b@i', '<link data-scripts-wait', $link),
+            array_unique($links[0])
+        ));
     }
 
     /**

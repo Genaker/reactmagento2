@@ -59,9 +59,38 @@
         })();
     }
 
-    if (document.hidden) {
-        return run();
+    // Styles that only the scripts need stand before them with data-scripts-wait: the scripts start when they are in
+    function whenStylesAreIn(start) {
+        var links = Array.prototype.filter.call(
+                document.querySelectorAll('link[rel="stylesheet"][data-scripts-wait]'),
+                function (link) { return !link.sheet; }
+            ),
+            left = links.length;
+
+        if (!left) {
+            return start();
+        }
+        links.forEach(function (link) {
+            var done = function () {
+                if (--left === 0) {
+                    start();
+                }
+            };
+
+            link.addEventListener('load', done);
+            link.addEventListener('error', done);
+        });
+        // a stylesheet that never answers must not leave the page without scripts
+        setTimeout(start, 3000);
     }
-    requestAnimationFrame(function () { setTimeout(run, 0); });
-    setTimeout(run, 2000);
+
+    function runWithStyles() {
+        whenStylesAreIn(run);
+    }
+
+    if (document.hidden) {
+        return runWithStyles();
+    }
+    requestAnimationFrame(function () { setTimeout(runWithStyles, 0); });
+    setTimeout(runWithStyles, 2000);
 })();

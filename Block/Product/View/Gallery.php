@@ -62,18 +62,25 @@ class Gallery extends MagentoGallery
     /**
      * A small main image for phones. It is preloaded, or is a part of the page if the setting says so
      */
-    public function getMobileImageUrl(): string
-    {
+    /**
+     * The first picture for a phone. The HTML gallery crops it by CSS; Fotorama needs the shape of its frame
+     */
+    public function getMobileImageUrl(
+        int $width = 365,
+        int $height = 260,
+        string $media = '(max-width: 600px)',
+        int $quality = 90
+    ): string {
         $helper = $this->getData('imageHelper');
         if (!$helper || !$this->getProduct()->getImage() || $this->getProduct()->getImage() === 'no_selection') {
             return '';
         }
         $url = $helper->init($this->getProduct(), 'product_page_image_medium')
-            ->resize(365, 260)->keepAspectRatio(true)->setQuality(90)->getUrl();
+            ->resize($width, $height)->keepAspectRatio(true)->setQuality($quality)->getUrl();
         if ($this->settings->isImageInPage() && ($data = $this->readImage($url))) {
             return $data;
         }
-        $this->preloadMobileImage($url);
+        $this->preloadMobileImage($url, false, $media);
 
         return $url;
     }
@@ -98,9 +105,9 @@ class Gallery extends MagentoGallery
      * @param bool $isBase64 Whether the image is base64 encoded
      * @return void
      */
-    public function preloadMobileImage($imageUrl, $isBase64 = false)
+    public function preloadMobileImage($imageUrl, $isBase64 = false, $media = '(max-width: 600px)')
     {
-        $this->imagePreload->preloadImage($imageUrl, $isBase64, 'high', '(max-width: 600px)');
+        $this->imagePreload->preloadImage($imageUrl, $isBase64, 'high', $media);
     }
 
     /**

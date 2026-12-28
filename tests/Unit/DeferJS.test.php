@@ -191,3 +191,29 @@ test('a page without require.js keeps its scripts at the bottom', function () {
     expect($page)->not->toContain('scripts-after-paint');
     expect($page)->toContain('<p>Text</p><script src="https://shop.test/other.js"></script>');
 });
+
+const PAGE_WITH_GALLERY_STYLES = '<html><head><link rel="stylesheet" href="https://shop.test/static/styles-m.css" />'
+    . '<link rel="stylesheet" type="text/css" media="all" href="https://shop.test/static/frontend/Magento/luma/en_US/mage/gallery/gallery.css" />'
+    . '<script src="https://shop.test/static/frontend/Magento/luma/en_US/requirejs/require.js"></script></head>'
+    . '<body><p>Text</p><script>require([], function () {});</script></body></html>';
+
+test('the styles of Fotorama leave the head and stand before the scripts that need them', function () {
+    unset($_GET['defer-js']);
+    $page = deferredPage(PAGE_WITH_GALLERY_STYLES);
+    $head = substr($page, 0, strpos($page, '</head>'));
+    $link = '<link data-scripts-wait rel="stylesheet" type="text/css" media="all" href="https://shop.test/static/frontend/Magento/luma/en_US/mage/gallery/gallery.css" />';
+
+    expect($head)->not->toContain('gallery.css');
+    expect($head)->toContain('styles-m.css');
+    expect(substr_count($page, 'gallery.css'))->toBe(1);
+    expect(strpos($page, $link))->toBeGreaterThan(strpos($page, '<p>Text</p>'));
+    expect(strpos($page, $link))->toBeLessThan(strpos($page, '<template id="scripts-after-paint">'));
+});
+
+test('the styles of Fotorama stay in the head when the scripts are not moved', function () {
+    $_GET['defer-js'] = 'false';
+    $page = deferredPage(PAGE_WITH_GALLERY_STYLES);
+    unset($_GET['defer-js']);
+
+    expect($page)->toBe(PAGE_WITH_GALLERY_STYLES);
+});
