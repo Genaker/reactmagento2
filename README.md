@@ -66,7 +66,11 @@ page answers in between. After an update of Magento merge its file again:
 
 ```
 npm run knockout -- <magento>/lib/web/knockoutjs/knockout.js
+npx terser@5 pub/static/frontend/Magento/luma/en_US/knockoutjs/knockout.js -c -m --comments '/^!/' \
+    -o pub/static/frontend/Magento/luma/en_US/knockoutjs/knockout.min.js
 ```
+
+`setup:static-content:deploy` puts it into every theme and language of the shop.
 
 ## Tests
 

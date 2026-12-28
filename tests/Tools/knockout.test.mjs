@@ -11,6 +11,10 @@ test('our Knockout is the one of Magento with our change', { skip: !magento && '
     assert.ok(ours === build(read(magento)), 'Magento has a new Knockout: run node knockout-build.js <magento>/lib/web/knockoutjs/knockout.js');
 });
 
+test('the minified file has the change too', () => {
+    assert.match(read(new URL('../../pub/static/frontend/Magento/luma/en_US/knockoutjs/knockout.min.js', import.meta.url)), /bindingTimeBudget/);
+});
+
 test('an unknown Knockout is refused, not broken', () => {
     assert.throws(() => build('var ko = {};'), /Knockout has changed/);
 });

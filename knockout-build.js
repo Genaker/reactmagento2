@@ -3,6 +3,7 @@
  * Puts our change into Magento's own knockout.js, so that an update of Magento is merged by running this again:
  *
  *   node knockout-build.js <magento>/lib/web/knockoutjs/knockout.js [output]
+ *   npx terser@5 <output> -c -m --comments '/^!/' -o <output without .js>.min.js
  *
  * Knockout applies all bindings of a page in one long task. With the change it stops after
  * ko.options.bindingTimeBudget milliseconds, lets the browser work, and continues in a new task.

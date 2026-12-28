@@ -72,6 +72,19 @@ class PostDeployCopy
         }
 
         $this->copyDirectory($sourcePath, $targetPath);
+        $this->copyKnockout($sourcePath . '/frontend/Magento/luma/en_US/knockoutjs', $targetPath);
+    }
+
+    /**
+     * Our Knockout replaces the one of every theme and language, minified where the shop minifies its scripts
+     */
+    private function copyKnockout(string $source, string $static): void
+    {
+        foreach (glob($static . '/frontend/*/*/*/knockoutjs/knockout{,.min}.js', GLOB_BRACE) ?: [] as $file) {
+            if (is_file($source . '/' . basename($file))) {
+                $this->copyFile($source . '/' . basename($file), $file);
+            }
+        }
     }
 
     /**
