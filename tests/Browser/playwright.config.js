@@ -16,7 +16,7 @@ const mode = removed => ({
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } };
 const mobile = devices['Pixel 7'];
 const onlyMobile = /mobile\.spec/;
-const forPhone = /(mobile|pages|css|look)\.spec/;
+const forPhone = /(mobile|pages|css|look|gallery)\.spec/;
 
 export default defineConfig({
     testDir: './specs',

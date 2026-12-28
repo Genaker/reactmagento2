@@ -1,6 +1,12 @@
 /**
  * What the HTML gallery cannot do by itself: the current thumbnail, the zoom, the video, other images for another colour.
  * Without this file the gallery still shows, swipes and opens the images.
+ *
+ * For other scripts the gallery answers as the gallery of Magento does (mage/gallery/gallery with Fotorama):
+ * $('[data-gallery-role=gallery-placeholder]').data('gallery') has first, last, prev, next, seek, updateData,
+ * updateOptions, returnCurrentImages and "fotorama" with show, load, activeIndex, activeFrame, data, size,
+ * requestFullScreen, cancelFullScreen, setOptions. The element triggers gallery:loaded, fotorama:ready, fotorama:show,
+ * fotorama:showend, fotorama:fullscreenenter and fotorama:fullscreenexit. Without jQuery: element.htmlGallery.api.
  */
 (function () {
     'use strict';
@@ -30,6 +36,15 @@
             this.stage = element.querySelector('[data-gallery-stage]');
             this.thumbs = element.querySelector('[data-gallery-thumbs]');
             this.index = 0;
+            this.images = this.slides.map((slide, number) => {
+                const video = slide.classList.contains('gallery-video');
+                return {
+                    img: slide.querySelector('img').src, full: video ? slide.querySelector('img').src : slide.href,
+                    thumb: this.thumbs.children[number].querySelector('img').src, caption: slide.querySelector('img').alt,
+                    isMain: number === 0, type: video ? 'video' : 'image', videoUrl: video ? slide.href : null,
+                };
+            });
+            this.api = this.createApi();
 
             this.stage.addEventListener('scroll', () => this.onScroll(), { passive: true });
             this.stage.addEventListener('click', event => this.onSlide(event));
@@ -41,6 +56,69 @@
                     this.show([...this.thumbs.children].indexOf(thumb));
                 }
             });
+        }
+
+        createApi() {
+            const gallery = this;
+            const fotorama = {
+                options: {},
+                get activeIndex() { return gallery.index; },
+                get activeFrame() { return { ...gallery.images[gallery.index], i: gallery.index + 1 }; },
+                get data() { return gallery.images; },
+                get size() { return gallery.images.length; },
+                /** @param {Number|String|Object} target index from 0, '>' next, '<' previous, '>>' last, '<<' first */
+                show(target) {
+                    const index = typeof target === 'object' ? target.index : target;
+                    const steps = { '>': gallery.index + 1, '<': gallery.index - 1, '>>': gallery.images.length - 1, '<<': 0 };
+                    gallery.show(index in steps ? steps[index] : Number(index));
+                    return fotorama;
+                },
+                load(images) { gallery.updateData(images); return fotorama; },
+                requestFullScreen() { gallery.zoom(gallery.index); return fotorama; },
+                cancelFullScreen() { if (gallery.dialog) gallery.dialog.close(); return fotorama; },
+                setOptions(options) { Object.assign(fotorama.options, options); return fotorama; },
+            };
+
+            return {
+                fotorama,
+                first: () => fotorama.show('<<'),
+                last: () => fotorama.show('>>'),
+                prev: () => fotorama.show('<'),
+                next: () => fotorama.show('>'),
+                /** @param {Number} number counts from 1, a negative one from the end, as in Magento */
+                seek: number => {
+                    if (Number.isInteger(number) && number !== 0) {
+                        fotorama.show(number > 0 ? number - 1 : gallery.images.length + number);
+                    }
+                },
+                updateOptions: options => { if (options && typeof options === 'object') fotorama.setOptions(options); },
+                updateData: images => { if (Array.isArray(images)) gallery.updateData(images); },
+                returnCurrentImages: () => gallery.images.map(image => ({ ...image })),
+            };
+        }
+
+        /** Scripts of Magento look for the gallery in the data of jQuery, which can come after us */
+        publish() {
+            const ready = () => {
+                if (window.jQuery) {
+                    window.jQuery(this.element).data('gallery', this.api);
+                }
+                this.trigger('gallery:loaded');
+                this.trigger('fotorama:ready');
+            };
+            if (!window.jQuery && typeof window.requirejs === 'function') {
+                window.requirejs(['jquery'], ready);
+            } else {
+                ready();
+            }
+        }
+
+        trigger(name) {
+            if (window.jQuery) {
+                window.jQuery(this.element).trigger(name, [this.api.fotorama]);
+            } else {
+                this.element.dispatchEvent(new CustomEvent(name, { bubbles: true, detail: this.api.fotorama }));
+            }
         }
 
         get slides() {
@@ -59,10 +137,12 @@
                 return;
             }
             this.stopVideo();
+            this.trigger('fotorama:show');
             this.index = index;
             [...this.thumbs.children].forEach((thumb, number) => {
                 thumb.toggleAttribute('aria-current', number === index);
             });
+            this.trigger('fotorama:showend');
         }
 
         onScroll() {
@@ -137,10 +217,16 @@
             dialog.append(image);
             dialog.addEventListener('keydown', event => this.onKey(event, show));
             dialog.addEventListener('click', event => event.target.closest('button') || dialog.close());
-            dialog.addEventListener('close', () => dialog.remove());
+            dialog.addEventListener('close', () => {
+                dialog.remove();
+                this.dialog = null;
+                this.trigger('fotorama:fullscreenexit');
+            });
             show(0);
             document.body.append(dialog);
             dialog.showModal();
+            this.dialog = dialog;
+            this.trigger('fotorama:fullscreenenter');
         }
 
         /**
@@ -190,6 +276,9 @@
             this.thumbs.hidden = thumbs.length < 2;
             this.stage.scrollLeft = 0;
             this.index = 0;
+            this.images = sorted.map((image, number) => ({
+                ...image, isMain: number === 0, type: image.videoUrl ? 'video' : 'image', videoUrl: image.videoUrl || null,
+            }));
         }
     }
 
@@ -197,7 +286,10 @@
 
     function start() {
         document.querySelectorAll('[data-html-gallery]').forEach(element => {
-            element.htmlGallery = element.htmlGallery || new HtmlGallery(element);
+            if (!element.htmlGallery) {
+                element.htmlGallery = new HtmlGallery(element);
+                element.htmlGallery.publish();
+            }
         });
     }
 

@@ -13,7 +13,7 @@ $height = (int)$block->getImageAttribute('product_page_image_medium', 'height') 
 $mobileImage = $block->getMobileImageUrl();
 ?>
 <style><?= /* @noEscape */ $block->getGalleryCss() ?></style>
-<div class="gallery html-gallery" id="product-gallery" data-html-gallery
+<div class="gallery html-gallery" id="product-gallery" data-html-gallery data-gallery-role="gallery-placeholder"
      role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Product images')) ?>"
      style="--gallery-ratio: <?= $width ?> / <?= $height ?>">
     <div class="m-img" id="m-img" data-gallery-stage tabindex="0">

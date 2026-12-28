@@ -81,3 +81,59 @@ test('a video plays in its place and stops when another image is shown', async (
     await thumbs(page).nth(1).click();
     await expect(page.locator('#product-gallery iframe')).toHaveCount(0);
 });
+
+test('other scripts use the gallery as they use the gallery of Magento', async ({ page }) => {
+    await open(page, pages.configurable);
+    const count = await thumbs(page).count();
+    // with the scripts of Magento the gallery is where they look for it
+    const api = () => {
+        const element = document.querySelector('[data-gallery-role=gallery-placeholder]');
+        return window.jQuery ? window.jQuery(element).data('gallery') : element.htmlGallery.api;
+    };
+    await page.waitForFunction(api);
+    await page.evaluate(() => {
+        window.galleryEvents = [];
+        ['fotorama:show', 'fotorama:showend', 'fotorama:fullscreenenter', 'fotorama:fullscreenexit'].forEach(name => {
+            // as Fotorama does: through jQuery where it is, the second argument is the "fotorama" object
+            const element = document.querySelector('#product-gallery');
+            window.jQuery
+                ? window.jQuery(element).on(name, (event, fotorama) => fotorama.show && window.galleryEvents.push(name))
+                : element.addEventListener(name, event => event.detail.show && window.galleryEvents.push(name));
+        });
+    });
+    const call = (method, ...values) => page.evaluate(([api, method, values]) => {
+        const target = method.startsWith('fotorama.') ? new Function(`return (${api})()`)().fotorama : new Function(`return (${api})()`)();
+        return target[method.replace('fotorama.', '')](...values) && undefined;
+    }, [api.toString(), method, values]);
+    const read = expression => page.evaluate(([api, expression]) => new Function('gallery', `return ${expression}`)(new Function(`return (${api})()`)()), [api.toString(), expression]);
+
+    expect(await read('Object.keys(gallery).sort()')).toEqual(['first', 'fotorama', 'last', 'next', 'prev', 'returnCurrentImages', 'seek', 'updateData', 'updateOptions']);
+    expect((await read('gallery.returnCurrentImages()')).length).toBe(count);
+    expect(Object.keys((await read('gallery.returnCurrentImages()'))[0]).sort()).toEqual(['caption', 'full', 'img', 'isMain', 'thumb', 'type', 'videoUrl']);
+
+    await call('seek', 2);
+    await expect.poll(() => current(page)).toBe(1);
+    await call('next');
+    await expect.poll(() => current(page)).toBe(2);
+    await call('first');
+    await expect.poll(() => current(page)).toBe(0);
+    await call('last');
+    await expect.poll(() => current(page)).toBe(count - 1);
+    expect(await read('gallery.fotorama.activeIndex')).toBe(count - 1);
+    expect(await read('gallery.fotorama.activeFrame.i')).toBe(count);
+    await call('fotorama.show', 0);
+    await expect.poll(() => current(page)).toBe(0);
+
+    await call('fotorama.requestFullScreen');
+    await expect(page.locator('.gallery-zoom')).toBeVisible();
+    await call('fotorama.cancelFullScreen');
+    await expect(page.locator('.gallery-zoom')).toHaveCount(0);
+    expect(await page.evaluate(() => [...new Set(window.galleryEvents)].sort()))
+        .toEqual(['fotorama:fullscreenenter', 'fotorama:fullscreenexit', 'fotorama:show', 'fotorama:showend']);
+
+    const one = (await read('gallery.returnCurrentImages()')).slice(1, 2);
+    await call('updateData', one);
+    await expect(page.locator('#product-gallery .gallery-slide')).toHaveCount(1);
+    await expect(page.locator('#mImg')).toHaveAttribute('src', one[0].img);
+    expect(await read('gallery.fotorama.size')).toBe(1);
+});

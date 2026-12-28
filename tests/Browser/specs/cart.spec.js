@@ -81,6 +81,8 @@ test('the mini cart leads to a checkout that works', async ({ page }) => {
     await page.locator('.action.showcart').click();
     await page.locator('#top-cart-btn-checkout').click();
     await expect(page).toHaveURL(/checkout\/?(#.*)?$/);
-    await expect(page.locator('input[name="username"], #customer-email').first()).toBeVisible({ timeout: 30000 });
+    const problems = watch(page);
+    await expect(page.locator('input[name="username"], #customer-email').first()).toBeVisible({ timeout: 30000 })
+        .catch(error => { throw new Error(`${error.message}\nThe browser said:\n${problems.join('\n')}`); });
     await expect(page.locator('select[name="country_id"]').first()).toBeVisible({ timeout: 30000 });
 });

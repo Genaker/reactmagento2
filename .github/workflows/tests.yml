@@ -78,6 +78,8 @@ jobs:
             --admin-password=Test12345x --admin-email=admin@example.com --admin-firstname=Admin --admin-lastname=User \
             --search-engine=postgres
           bin/magento config:set react_vue_config/junk/remove 0
+          # the demo data add /media/styles.css to every page, a blocking file that the module is not about
+          PGPASSWORD=magento psql -h 127.0.0.1 -U magento magento -c "delete from core_config_data where path = 'design/head/includes'"
           bin/magento indexer:reindex
 
       - name: Production mode, the module puts its CSS into pub/static

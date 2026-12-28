@@ -3557,20 +3557,23 @@
                 }
 
                 // React-Luma: the bindings of a page are applied in several short tasks, not in one long task
-                function applyBindingsToChildren(bindingContext, parent, child) {
+                function applyBindingsToChildren(bindingContext, parent, child, afterPause) {
                     var pausesBefore = bindingPause.count, next;
 
                     while (child) {
                         if (bindingPause.isNeeded()) {
                             bindingPause.add(parent, function () {
                                 // no parent = the child was replaced while we were waiting
-                                applyBindingsToChildren(bindingContext, parent, child.parentNode ? child : null);
+                                applyBindingsToChildren(bindingContext, parent, child.parentNode ? child : null, true);
                             });
                             return;
                         }
                         // Keep a record of the next child *before* applying bindings, in case the binding removes the current child from its position
                         next = ko.virtualElements.nextSibling(child);
-                        applyBindingsToNodeAndDescendantsInternal(bindingContext, child);
+                        // during the pause other code could have applied its own bindings to the element
+                        if (!afterPause || !(ko.utils.domData.get(child, boundElementDomDataKey) || {}).alreadyBound) {
+                            applyBindingsToNodeAndDescendantsInternal(bindingContext, child);
+                        }
                         child = next;
                     }
 
