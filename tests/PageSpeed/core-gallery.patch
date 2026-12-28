@@ -1,0 +1,20 @@
+--- a/app/code/Magento/Catalog/view/frontend/templates/product/view/gallery.phtml
++++ b/app/code/Magento/Catalog/view/frontend/templates/product/view/gallery.phtml
+@@ -18,10 +18,17 @@
+ $mainImageData = $block->getViewModel()->getMainProductImage();
+ ?>
+ 
++<?php if (count($block->getGalleryImages()) > 1): // the place of the thumbnails, so that the page does not move when they appear ?>
++<style>
++    .gallery-placeholder._block-content-loading { padding-bottom: 30px; }
++    @media (min-width: 768px) { .gallery-placeholder._block-content-loading { padding-bottom: 121px; } }
++</style>
++<?php endif; ?>
+ <div class="gallery-placeholder _block-content-loading" data-gallery-role="gallery-placeholder">
+     <img
+         alt="main product photo"
+         class="gallery-placeholder__image"
++        fetchpriority="high"
+         src="<?= /* @noEscape */ $mainImageData ?>"
+         <?= $imageWidth ? 'width="'. $escaper->escapeHtmlAttr($imageWidth) .'"' : '' ?>
+         <?= $imageHeight ? 'height="'. $escaper->escapeHtmlAttr($imageHeight) .'"' : '' ?>
