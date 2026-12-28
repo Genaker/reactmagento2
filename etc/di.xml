@@ -30,10 +30,13 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Catalog\Helper\Image">
+        <plugin name="react_image_helper_quality" type="React\React\Plugin\ImageHelperQuality"/>
+    </type>
     <type name="Magento\Framework\Config\View">
-        <plugin name="react_mobile_image_by_role" type="React\React\Plugin\MobileImageByRole"/>
+        <plugin name="react_image_quality_by_role" type="React\React\Plugin\ImageQualityByRole"/>
     </type>
     <type name="Magento\Catalog\Model\Product\Image\ParamsBuilder">
-        <plugin name="react_mobile_image_quality" type="React\React\Plugin\MobileImageQuality"/>
+        <plugin name="react_apply_image_quality" type="React\React\Plugin\ApplyImageQuality"/>
     </type>
 </config>

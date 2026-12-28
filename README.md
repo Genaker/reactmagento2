@@ -69,19 +69,36 @@ of `etc/view.xml`, so a theme changes it in its own `etc/view.xml`:
     </images>
 </media>
 <vars module="React_React">
-    <var name="mobile_small_image_quality">75</var>
+    <var name="image_quality">
+        <var name="product_page_image_mobile_small">75</var>
+    </var>
     <var name="mobile_small_image_max_screen">430</var>
 </vars>
 ```
 
 - The size has the shape of `product_page_image_medium` and is as wide as the gallery on the widest screen that gets it.
-- `mobile_small_image_quality` is the JPEG quality of this image only; the other images keep the quality of the shop.
-  It is a part of the file name, so `bin/magento catalog:images:resize` and the page make the same file.
 - `mobile_small_image_max_screen` is the widest screen in px that gets it; wider ones get `product_page_image_medium`.
 
 With Fotorama (setting "HTML gallery" off) the picture is used only when the Fotorama of the shop can take the image
 of the page as its first frame (option `startframe`). An older Fotorama makes its own image, and a second picture
 would only be one more download there.
+
+### JPEG quality of any product image
+
+Magento has one JPEG quality for all product images. With this module a theme sets it for any image id
+in its `etc/view.xml`:
+
+```xml
+<vars module="React_React">
+    <var name="image_quality">
+        <var name="category_page_grid">70</var>
+        <var name="product_page_image_large">90</var>
+    </var>
+</vars>
+```
+
+An image without a value keeps the quality of the shop. The quality is a part of the file name, so a changed value
+makes new files, and `bin/magento catalog:images:resize` and the page make the same ones.
 
 ## Pictures of CMS blocks
 

@@ -13,8 +13,10 @@
         </images>
     </media>
     <vars module="React_React">
-        <!-- JPEG quality of product_page_image_mobile_small, the other images keep the quality of the shop -->
-        <var name="mobile_small_image_quality">75</var>
+        <!-- JPEG quality by the id of an image, for any image of Magento_Catalog. The others keep the quality of the shop -->
+        <var name="image_quality">
+            <var name="product_page_image_mobile_small">75</var>
+        </var>
         <!-- The widest screen, in px, that gets product_page_image_mobile_small; wider ones get product_page_image_medium -->
         <var name="mobile_small_image_max_screen">430</var>
     </vars>
