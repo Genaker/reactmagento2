@@ -67,7 +67,7 @@ class Template extends MTemplate
         }
         
         // Fall back to config
-        return boolval($this->config->getValue('react_vue_config/junk/remove'));
+        return boolval($this->config->getValue('react_vue_config/junk/remove', 'store'));
     }
 
     public function removeAdobeCSSJunk()
@@ -86,7 +86,7 @@ class Template extends MTemplate
         }
         
         // Fall back to config
-        return boolval($this->config->getValue('react_vue_config/css/remove'));
+        return boolval($this->config->getValue('react_vue_config/css/remove', 'store'));
     }
 
     public function deferJS()
@@ -100,7 +100,7 @@ class Template extends MTemplate
         }
         
         // Fall back to config (default to true if not set)
-        $configValue = $this->config->getValue('react_vue_config/junk/defer_js');
+        $configValue = $this->config->getValue('react_vue_config/junk/defer_js', 'store');
         return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
 

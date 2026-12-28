@@ -43,7 +43,7 @@ class DeferCSS implements ObserverInterface
         }
         
         // Fall back to config (default to true if not set)
-        $configValue = $this->config->getValue('react_vue_config/css/defer_css');
+        $configValue = $this->config->getValue('react_vue_config/css/defer_css', 'store');
         return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
 

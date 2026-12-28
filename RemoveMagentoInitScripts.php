@@ -32,7 +32,7 @@ class RemoveMagentoInitScripts
         $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
         $request = $objectManager->get(\Magento\Framework\App\Request\Http::class);
         $config = $objectManager->get(Config::class);
-        $removeAdobeJSJunk = boolval($config->getValue('react_vue_config/junk/remove'));
+        $removeAdobeJSJunk = boolval($config->getValue('react_vue_config/junk/remove', 'store'));
         if (isset($_GET['js-junk']) && $_GET['js-junk'] === "false") {
             $removeAdobeJSJunk = false;
         }

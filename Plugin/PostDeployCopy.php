@@ -54,7 +54,7 @@ class PostDeployCopy
         try {
             $this->copyCustomStaticFiles();
             $this->logger->info('Custom static files copied successfully after deployment');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->logger->error('Failed to copy custom static files: ' . $e->getMessage());
         }
     }
@@ -80,7 +80,9 @@ class PostDeployCopy
      */
     private function copyKnockout(string $source, string $static): void
     {
-        foreach (glob($static . '/frontend/*/*/*/knockoutjs/knockout{,.min}.js', GLOB_BRACE) ?: [] as $file) {
+        // GLOB_BRACE does not exist on Alpine Linux
+        $files = $static . '/frontend/*/*/*/knockoutjs/knockout';
+        foreach (array_merge(glob($files . '.js') ?: [], glob($files . '.min.js') ?: []) as $file) {
             if (is_file($source . '/' . basename($file))) {
                 $this->copyFile($source . '/' . basename($file), $file);
                 $this->saveIntegrity(
@@ -108,10 +110,29 @@ class PostDeployCopy
         try {
             $objects = \Magento\Framework\App\ObjectManager::getInstance();
             $integrity = $objects->get($factory)->create(['data' => ['hash' => $hash, 'path' => $path]]);
-            $objects->get($pool)->get(implode('/', array_slice(explode('/', $path), 0, 4)))->save($integrity);
+            foreach ($this->integrityStorages($objects->get($pool), $path) as $storage) {
+                $storage->save($integrity);
+            }
         } catch (\Throwable $e) {
             $this->logger->error('Failed to save the integrity hash of ' . $path . ': ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Where Magento keeps the hash of the file: under the area in 2.4.7 and 2.4.8, under the theme and language later
+     *
+     * @param object $pool \Magento\Csp\Model\SubresourceIntegrityRepositoryPool
+     */
+    protected function integrityStorages(object $pool, string $path): array
+    {
+        $parts = explode('/', $path);
+        $theme = $pool->get(implode('/', array_slice($parts, 0, 4)));
+        $known = array_filter(
+            [$pool->get($parts[0]), $theme],
+            static fn ($storage) => $storage->getByPath($path) !== null
+        );
+
+        return $known ?: [$theme];
     }
 
     /**

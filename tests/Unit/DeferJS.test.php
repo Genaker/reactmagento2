@@ -217,3 +217,21 @@ test('the styles of Fotorama stay in the head when the scripts are not moved', f
 
     expect($page)->toBe(PAGE_WITH_GALLERY_STYLES);
 });
+
+test('the loader is minified where the scripts are', function (string $min) {
+    $loaded = (new DeferJSTestHelper())->callMethod(
+        'afterPaint',
+        '<script src="http://shop/static/frontend/Magento/luma/en_US/requirejs/require' . $min . '.js"></script>'
+    );
+
+    expect($loaded)->toContain('src="http://shop/static/frontend/Magento/luma/en_US/React_React/js/after-paint' . $min . '.js"');
+})->with(['', '.min']);
+
+test('the loader is found after a compact deploy', function () {
+    $loaded = (new DeferJSTestHelper())->callMethod(
+        'afterPaint',
+        '<script src="http://shop/static/version1/base/Magento/base/default/requirejs/require.min.js"></script>'
+    );
+
+    expect($loaded)->toContain('src="http://shop/static/version1/frontend/Magento/base/default/React_React/js/after-paint.min.js"');
+});

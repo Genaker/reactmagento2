@@ -63,3 +63,45 @@ test('the replaced Knockout gets its new integrity hash, or the checkout page re
     }
     expect(file_get_contents("$static/$file"))->toContain('bindingTimeBudget');
 });
+
+/** The storages of the hashes that Magento has, each knows its own files */
+function integrityContexts(array $known): array
+{
+    $pool = new class ($known) {
+        public function __construct(private array $known)
+        {
+        }
+
+        public function get(string $context): object
+        {
+            return new class ($context, $this->known[$context] ?? []) {
+                public function __construct(public string $context, private array $paths)
+                {
+                }
+
+                public function getByPath(string $path)
+                {
+                    return in_array($path, $this->paths, true) ? new stdClass() : null;
+                }
+            };
+        }
+    };
+    $filesystem = test()->createMock(\Magento\Framework\Filesystem::class);
+    $filesystem->method('getDirectoryWrite')->willReturn(test()->createMock(\Magento\Framework\Filesystem\Directory\WriteInterface::class));
+    $plugin = new class ($filesystem, new MockLogger()) extends PostDeployCopy {
+        public function storages(object $pool, string $path): array
+        {
+            return $this->integrityStorages($pool, $path);
+        }
+    };
+
+    return array_column($plugin->storages($pool, 'frontend/Magento/luma/en_US/knockoutjs/knockout.js'), 'context');
+}
+
+test('the hash is written where this version of Magento keeps it', function () {
+    $file = 'frontend/Magento/luma/en_US/knockoutjs/knockout.js';
+
+    expect(integrityContexts(['frontend' => [$file]]))->toBe(['frontend'])
+        ->and(integrityContexts(['frontend/Magento/luma/en_US' => [$file]]))->toBe(['frontend/Magento/luma/en_US'])
+        ->and(integrityContexts([]))->toBe(['frontend/Magento/luma/en_US']);
+});

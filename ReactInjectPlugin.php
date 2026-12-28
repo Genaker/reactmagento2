@@ -123,11 +123,6 @@ class ReactInjectPlugin extends Renderer
             $result = $this->addOptimizedCSSLinks($result, $pageTypes);
         }
 
-        // Remove Adobe JS junk
-        if ($this->configuration['removeAdobeJSJunk'] && $type === 'js' && $requestContext['removeController']) {
-            $result = $this->removeAdobeJSJunk($result);
-        }
-
         $endTime = microtime(true);
         $time = $endTime - $startTime;
         // header("Server-Timing: x-mag-react;dur=" . number_format($time * 1000, 2), false);
@@ -135,12 +130,13 @@ class ReactInjectPlugin extends Renderer
     }
 
     /**
-     * Files of the group. A merged file can not be replaced by an optimised one, so the merge is skipped where
-     * the optimised files are used.
+     * Files of the group. A merged file can not be replaced by an optimised one and RequireJS can not be taken out
+     * of it, so the merge is skipped where the files change.
      */
     private function getGroupAssets($group, string $type, array $requestContext): array
     {
-        if ($type === 'css' && $this->configuration['removeCSSjunk'] && $requestContext['removeController']) {
+        $isChanged = ['css' => 'removeCSSjunk', 'js' => 'removeAdobeJSJunk'][$type] ?? '';
+        if ($requestContext['removeController'] && !empty($this->configuration[$isChanged])) {
             return $group->getAll();
         }
         $assets = $this->processMerge($group->getAll(), $group);
@@ -153,11 +149,11 @@ class ReactInjectPlugin extends Renderer
     private function getConfigurationSettings(): array
     {
         return [
-            'reactEnabled' => boolval($this->config->getValue('react_vue_config/react/enable')),
-            'vueEnabled' => boolval($this->config->getValue('react_vue_config/vue/enable')),
+            'reactEnabled' => boolval($this->config->getValue('react_vue_config/react/enable', 'store')),
+            'vueEnabled' => boolval($this->config->getValue('react_vue_config/vue/enable', 'store')),
             'removeAdobeJSJunk' => boolval($this->template->removeAdobeJSJunk()),
             'removeCSSjunk' => boolval($this->template->removeAdobeCSSJunk()),
-            'criticalCSSHTML' => boolval($this->config->getValue('react_vue_config/css/critical'))
+            'criticalCSSHTML' => boolval($this->config->getValue('react_vue_config/css/critical', 'store'))
         ];
     }
 
@@ -284,11 +280,37 @@ class ReactInjectPlugin extends Renderer
     }
 
     /**
+     * Whether the asset is this stylesheet, as css/styles-m. A shop can have "gallery" in its domain and
+     * a module can have its own gallery.css. A file without a theme in its address is known by its name only
+     */
+    private function isFile($asset, string $name): bool
+    {
+        $path = $this->pathInTheme($asset);
+        $name = str_contains($path, '/') ? $name : basename($name);
+
+        return $path === $name . '.css' || $path === $name . '.min.css';
+    }
+
+    /**
+     * Path of a file inside of its theme, as mage/calendar.css, without the domain, the theme and the language
+     * ("default" after a compact deploy).
+     * A file from another place has only its name
+     */
+    private function pathInTheme($asset): string
+    {
+        $path = (string)parse_url((string)$asset->getUrl(), PHP_URL_PATH);
+
+        return preg_match('@/(?:frontend|adminhtml|base)/[^/]+/[^/]+/(?:[a-z]{2,3}_[^/]+|default)/(.+)$@', $path, $match)
+            ? $match[1]
+            : basename($path);
+    }
+
+    /**
      * Process mobile CSS optimization
      */
     private function processMobileCSS(array $assets, $key, $asset, array $requestContext, array $pageTypes, string $baseURL): array
     {
-        if (in_array($requestContext['actionName'], $this->actionFilter) && strpos($asset->getUrl(), 'styles-m')) {
+        if (in_array($requestContext['actionName'], $this->actionFilter) && $this->isFile($asset, 'css/styles-m')) {
             $this->assetVariables['assetNotOptimisedMobile'] = $asset->getUrl();
 
             // Get store-specific path prefix and check if folder exists (fallback to default if not)
@@ -392,7 +414,7 @@ class ReactInjectPlugin extends Renderer
      */
     private function processLargeCSS(array $assets, $key, $asset, array $requestContext, string $baseURL): array
     {
-        if (in_array($requestContext['actionName'], $this->actionFilter) && strpos($asset->getUrl(), 'styles-l')) {
+        if (in_array($requestContext['actionName'], $this->actionFilter) && $this->isFile($asset, 'css/styles-l')) {
             $pathPrefix = $this->getEffectiveStorePathPrefix($this->getStoreStaticPathPrefix());
             $optimisedCSSFileUrlLarge = $baseURL . $pathPrefix . 'styles-l.css';
             $optimisedCSSFilePathLarge = BP . '/pub/static/' . $pathPrefix . 'styles-l.css';
@@ -419,14 +441,14 @@ class ReactInjectPlugin extends Renderer
      */
     private function removeUnwantedCSS(array $assets, $key, $asset, array $requestContext): array
     {
-        $unwantedFiles = ['calendar', 'gallery', 'uppy-custom'];
+        $unwantedFiles = ['mage/calendar', 'mage/gallery/gallery', 'jquery/uppy/dist/uppy-custom'];
         // Fotorama of Magento needs its styles
         if ($requestContext['actionName'] === 'catalog_product_view' && !(new Settings($this->config))->isHtmlGallery()) {
-            $unwantedFiles = ['calendar', 'uppy-custom'];
+            $unwantedFiles = ['mage/calendar', 'jquery/uppy/dist/uppy-custom'];
         }
 
         foreach ($unwantedFiles as $unwanted) {
-            if (in_array($requestContext['actionName'], $this->actionFilter) && strpos($asset->getUrl(), $unwanted)) {
+            if (in_array($requestContext['actionName'], $this->actionFilter) && $this->isFile($asset, $unwanted)) {
                 unset($assets[$key]);
                 break;
             }
@@ -457,15 +479,15 @@ class ReactInjectPlugin extends Renderer
     private function processReactVueAssets(array $assets, array $requestContext): array
     {
         foreach ($assets as $key => $asset) {
-            $url = $asset->getUrl();
-            if (strpos($url, 'js/react')) {
+            $url = $this->pathInTheme($asset);
+            if (str_contains($url, 'js/react')) {
                 unset($assets[$key]);
                 if ($this->configuration['reactEnabled']) {
                     array_unshift($assets, $asset);
                 }
                 continue; // Skip vue check if already processed as react
             }
-            if (strpos($url, 'vue')) {
+            if (str_contains($url, 'vue')) {
                 unset($assets[$key]);
                 if ($this->configuration['vueEnabled']) {
                     array_unshift($assets, $asset);
@@ -482,7 +504,7 @@ class ReactInjectPlugin extends Renderer
     private function processRequireJSAssets(array $assets, array $requestContext): array
     {
         foreach ($assets as $key => $asset) {
-            if (strpos($asset->getUrl(), 'require')) {
+            if (str_contains($this->pathInTheme($asset), 'require')) {
                 if ($this->configuration['removeAdobeJSJunk']) {
                     unset($assets[$key]);
                     // If removing junk AND action is in filter, don't add it back
@@ -508,12 +530,12 @@ class ReactInjectPlugin extends Renderer
         // Reorder RequireJS assets if they still exist (not removed by processRequireJSAssets)
         if ($this->configuration['removeAdobeJSJunk']) {
             foreach ($assets as $key => $asset) {
-                $url = $asset->getUrl();
-                if (strpos($url, 'require') && in_array($requestContext['actionName'], $this->actionFilter)) {
+                $url = $this->pathInTheme($asset);
+                if (str_contains($url, 'require') && in_array($requestContext['actionName'], $this->actionFilter)) {
                     // RequireJS should be removed for filtered actions, skip it
                     continue;
                 }
-                if (strpos($url, 'require')) {
+                if (str_contains($url, 'require')) {
                     unset($assets[$key]);
                     array_unshift($assets, $asset);
                 }
@@ -521,8 +543,8 @@ class ReactInjectPlugin extends Renderer
 
             // Reorder React/Vue assets
             foreach ($assets as $key => $asset) {
-                $url = $asset->getUrl();
-                if (strpos($url, 'js/react') || strpos($url, 'vue')) {
+                $url = $this->pathInTheme($asset);
+                if (str_contains($url, 'js/react') || str_contains($url, 'vue')) {
                     unset($assets[$key]);
                     array_unshift($assets, $asset);
                 }
@@ -724,14 +746,6 @@ class ReactInjectPlugin extends Renderer
             fallbackAssetKey: 'assetNotOptimisedMobile',
             addPreloadHeader: true
         );
-    }
-
-    /**
-     * Remove Adobe JS junk
-     */
-    private function removeAdobeJSJunk(string $result): string
-    {
-        return preg_replace('/<script[^>]*require[^>]*><\/script>/', '', $result);
     }
 
     /**

@@ -43,3 +43,33 @@ test('the full CSS comes after the page and does not change what is optimised', 
     const full = await page.locator('.page-header').boundingBox();
     expect(Math.abs(full.height - optimised.height), 'height of the header').toBeLessThanOrEqual(2);
 });
+
+for (const name of [...shown, 'login']) {
+    test(`${name}: every address in the CSS has its file`, async ({ page }) => {
+        await page.goto(pages[name]);
+        const sheets = await page.evaluate(() => [
+            ...[...document.querySelectorAll('link[rel=stylesheet][href], link[data-full-css]')]
+                .map(link => ({ base: link.href || link.dataset.fullCss })),
+            ...[...document.querySelectorAll('style')].map(style => ({ base: location.href, css: style.textContent })),
+        ]);
+        const files = new Map();
+        for (const { base, css } of sheets.filter(sheet => new URL(sheet.base).host === new URL(page.url()).host)) {
+            const answer = css === undefined ? await page.request.get(base) : null;
+            expect(answer ? answer.status() : 200, base).toBe(200);
+            // the address counts from the file that has it
+            for (const [, url] of (css ?? await answer.text()).matchAll(/url\(\s*['"]?((?!data:|#)[^'")]+)/g)) {
+                files.set(new URL(url, base).href, base);
+            }
+        }
+        expect(files.size).toBeGreaterThan(0);
+        const broken = await Promise.all([...files].map(async ([url, base]) => {
+            const answer = await page.request.get(url);
+            // a shop can answer with a page instead of an error
+            return answer.ok() && !/html/.test(answer.headers()['content-type']) ? null : `${answer.status()} ${url} from ${base}`;
+        }));
+        expect(broken.filter(Boolean)).toEqual([]);
+        // the icons of the header come from the font of the theme
+        await expect.poll(() => page.evaluate(() => [...document.fonts]
+            .some(font => /luma-icons/i.test(font.family) && font.status === 'loaded'))).toBe(true);
+    });
+}

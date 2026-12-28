@@ -105,6 +105,16 @@ makes new files, and `bin/magento catalog:images:resize` and the page make the s
 Pictures without `width` and `height` make the page jump when they arrive (CLS). The module writes the size of the file
 into the tag.
 
+## Options of configurable products
+
+With the HTML gallery the module draws the options itself, `js/swatches.js` (no jQuery) does the rest: the price of the
+chosen product and its quantity discounts, its images, a choice from a link (`?color=50`), options that can not be bought with the current choice, and the button. Text, color, image
+and empty swatches work, an attribute that is no swatch is shown as a list. In a category a color changes the picture
+and goes along to the cart or to the page of the product.
+
+With Fotorama (`product/html_gallery` = 0 or `?gallery=fotorama`) a product page has the swatches of Magento. So does
+a product that is opened from the cart or a wish list to change its options.
+
 ## Loader image
 
 Magento downloads `images/loader-1.gif` (17 KB) on every page, although the loader is not shown: the mini cart and the

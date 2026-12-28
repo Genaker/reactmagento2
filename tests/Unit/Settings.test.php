@@ -24,3 +24,12 @@ test('without the scripts of Magento there is no Fotorama to keep', function () 
 
     expect($settings->isHtmlGallery())->toBeTrue();
 });
+
+test('every setting is read for the store of the page', function () {
+    $module = dirname(__DIR__, 2);
+    $files = array_merge(glob("$module/*.php"), glob("$module/*/*.php"), glob("$module/view/frontend/templates/*.phtml"));
+    foreach ($files as $file) {
+        preg_match_all('/onfig->(?:getValue|isSetFlag)\([^,()]+\)/', file_get_contents($file), $withoutStore);
+        expect($withoutStore[0])->toBe([], $file);
+    }
+});

@@ -1,6 +1,6 @@
 <?php
 $isProductPage = $this->registry->registry('current_product') ? true : false;
-$criticalCSSHTML = boolval($this->config->getValue('react_vue_config/css/critical'));
+$criticalCSSHTML = boolval($this->config->getValue('react_vue_config/css/critical', 'store'));
 
 if ($criticalCSSHTML || isset($_GET['css-html'])) {
     $criticalCSSHTML = true;

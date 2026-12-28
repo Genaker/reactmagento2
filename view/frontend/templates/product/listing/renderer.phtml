@@ -1,217 +1,49 @@
 <?php
 /**
- * Copyright © Magento, Inc. All rights reserved.
- * See COPYING.txt for license details.
+ * The swatches of a product in a list. js/swatches.js changes the picture when a color is chosen and takes the color
+ * to the cart or to the page of the product.
+ *
+ * @var \Magento\Swatches\Block\Product\Renderer\Listing\Configurable $block
+ * @var \Magento\Framework\Escaper $escaper
  */
 
-use Magento\Catalog\Model\Product;
-use Magento\Swatches\Block\Product\Renderer\Listing\Configurable;
-use Magento\Swatches\ViewModel\Product\Renderer\Configurable as ConfigurableViewModel;
-
-/** @var Configurable $block */
-/** @var Product $product */
-$product = $block->getProduct()
-?>
-<?php if ($product && $product->isAvailable()): ?>
-    <?php $productId = $product->getId() ?>
-    <?php /** @var ConfigurableViewModel $configurableViewModel */ ?>
-    <?php $configurableViewModel = $block->getConfigurableViewModel() ?>
-    <div class="swatch-opt-<?= $block->escapeHtmlAttr($productId) ?>"
-         data-role="swatch-option-<?= $block->escapeHtmlAttr($productId) ?>"
-         data-template-override="React_React::product/listing/renderer.phtml"></div>
-    <?php
-    $swatchData = [ "selectorProduct"=> ".product-item-details",
-                    "onlySwatches" => true,
-                    "enableControlLabel" => false,
-                    "numberToShow" => json_decode($block->escapeJs($block->getNumberSwatchesPerProduct()), true),
-                    "jsonConfig"=> json_decode($block->getJsonConfig(), true),
-                    "jsonSwatchConfig"=>  json_decode($block->getJsonSwatchConfig(), true),
-                    "mediaCallback" => $block->getMediaCallback(),
-                    "jsonSwatchImageSizeConfig" => json_decode($block->getJsonSwatchSizeConfig(), true),
-                    "showTooltip"=> json_decode($block->escapeJs($configurableViewModel->getShowSwatchTooltip()), true)];
-    
-    $configurableImages = $swatchData["jsonConfig"]; 
-    $swatchConfig =  $swatchData["jsonConfig"]; 
-    $swatchAttributes = $swatchData["jsonSwatchConfig"];
-    $mediaUrl = $swatchData["mediaCallback"];
-?>
-<?php /*
-    <script type="text/x-magento-init">
-        {
-            "[data-role=priceBox][data-price-box=product-id-<?= $block->escapeJs($productId) ?>]": {
-                "priceBox": {
-                    "priceConfig": {
-                        "priceFormat": <?= $block->getPriceFormatJson() ?>,
-                        "prices": <?=  $block->getPricesJson() ?>
-                    }
-                }
-            }
-        }
-    </script>
-    */
-    ?>
-<?php endif; ?>
-
-<?php
-
-//TODO: move to the reusable method
-
-$optionToImage = [];
-$imageIndex = $swatchData["jsonConfig"]['index'];
-foreach ($imageIndex as $imageId => $options) {
-    foreach ($options as $option) {
-        $optionToImage[$option] = $imageId;
-    }
-}
-
-
-// Get category image from Magento request object
-$request = $block->getRequest();
-$catImage = $request->getParam('cat_image') ?? '';
-
-// Store configurable images data for JavaScript
-$configurableImagesData = [];
-foreach ($configurableImages as $productId => $images) {
-    $configurableImagesData[$productId] = $images;
-}
-$lockBlock = $block->getLayout()->getBlock('header');
-$lock = $lockBlock->getData('print') ?? false;
-if (!$lock) {
-?>
-<script>
-var confGallery = <?=json_encode($configurableImagesData)?>;
-var catImage = '<?=htmlspecialchars($catImage)?>';
-
-// Local cache for swatch images
-var swatchImageCache = {};
-
-// Function to load gallery images via AJAX
-function loadSwatchImages(variantProductId) {
-  var mediaUrl = "<?= $mediaUrl ?>?product_id=" + variantProductId + "&isAjax=true";
-  
-  // Get the clicked swatch and find its product image
-  var clickedSwatch = event.target;
-  var productImage = clickedSwatch.closest('[id^="product-item-info_"]').querySelector('img.product-image-photo');
-  
-  if (!productImage) {
-    console.error('Product image not found');
+$product = $block->getProduct();
+if (!$product || !$product->isAvailable()) {
     return;
-  }
-  
-  // Check if image is already cached
-  if (swatchImageCache[variantProductId]) {
-    // Apply loading effect for cached images too
-    productImage.style.opacity = '0.6';
-    productImage.src = swatchImageCache[variantProductId];
-    setTimeout(() => {
-      productImage.style.opacity = '1';
-    }, 150);
-    return;
-  }
-  
-  // Apply loading effect
-  productImage.style.opacity = '0.6';
-  productImage.style.transition = 'opacity 0.3s ease-in-out';
-  
-  fetch(mediaUrl)
-    .then(response => response.json())
-    .then(data => {
-      if (data && data.medium) {
-        // Store in cache
-        swatchImageCache[variantProductId] = data.medium;
-        // Update image with fade effect
-        productImage.src = data.medium;
-        // Fade in the new image
-        setTimeout(() => {
-          productImage.style.opacity = '1';
-        }, 100);
-      }
-    })
-    .catch(error => {
-      console.error('Error:', error);
-      // Restore opacity on error
-      productImage.style.opacity = '1';
-    });
 }
-<?php 
-$lockBlock->setData('print', true);
-}
+$attributes = (new \React\React\Model\SwatchOptions())->get(
+    json_decode($block->getJsonConfig(), true) ?: [],
+    json_decode($block->getJsonSwatchConfig(), true) ?: [],
+    json_decode($block->getJsonSwatchSizeConfig(), true) ?: []
+);
 ?>
-
-</script>
-
-<div class="swatch-opt" data-role="swatch-options"></div>
-
-<!--<a href="<?=$product->getProductUrl()?>">-->
-<div class="product-options-wrapper" id="product-options-wrapper">
-        <div class="fieldset" tabindex="0">
-            <div class="swatch-opt" data-role="swatch-options" data-rendered="true">
-
-                <?php if (!empty($swatchConfig['attributes'])): ?>
-                    <?php foreach ($swatchConfig['attributes'] as $attributeId => $swatchData): ?>
-                        <div class="swatch-attribute <?=$escaper->escapeHtmlAttr($swatchData['code'])?>"
-                             data-attribute-code="<?=$escaper->escapeHtmlAttr($swatchData['code'])?>"
-                             data-attribute-id="<?=$escaper->escapeHtmlAttr($attributeId)?>">
-
-                            <span id="option-label-<?=$escaper->escapeHtmlAttr($swatchData['code'])?>-<?=$escaper->escapeHtmlAttr($attributeId)?>"
-                                  class="swatch-attribute-label"><?=$escaper->escapeHtml($swatchData['label'])?></span>
-                            <span class="swatch-attribute-selected-option"></span>
-
-                            <div class="swatch-attribute-options clearfix">
-                                <?php foreach ($swatchAttributes[$attributeId] as $optionId => $optionData): ?>
-                                    <?php if (!is_array($optionData) || !isset($optionData['type'])) {
-                                    continue;
-                                }
-                                $swatchType = $optionData['type'] == 1 ? 'color' : 'text';
-                                if ($swatchType == 'text') : ?>
-                                <?php 
-                                // Ensure product URL is always valid and crawlable
-                                $productUrl = $product->getProductUrl();
-                                if (empty($productUrl) || $productUrl === '#') {
-                                    $productUrl = $block->getUrl('catalog/product/view', ['id' => $product->getId()]);
-                                }
-                                ?>
-                                <a href="<?=$block->escapeUrl($productUrl)?>">
-                                <?php endif; ?>
-
-                                    <div class="swatch-option <?=$swatchType?>"
-                                         data-option-type="<?=$escaper->escapeHtmlAttr($optionData['type'])?>"
-                                         data-option-id="<?=$escaper->escapeHtmlAttr($optionId)?>"
-                                         data-option-gallery-id="<?=$escaper->escapeHtmlAttr($optionToImage[$optionId])?>"
-                                         data-option-label="<?=$escaper->escapeHtmlAttr($optionData['label'] ?? '')?>"
-                                         <?php if ($swatchType == 'color'): ?>
-                                            <?php 
-                                            $options = $swatchConfig['attributes'][$attributeId];
-                                            
-                                            // Transpose options array to be indexed by option id
-                                            $transposedOptions = [];
-                                            if (isset($options['options']) && is_array($options['options'])) {
-                                                foreach ($options['options'] as $option) {
-                                                    if (isset($option['id'])) {
-                                                        $transposedOptions[$option['id']] = $option;
-                                                    }
-                                                }
-                                            }
-                                            
-                                            // Now $transposedOptions is indexed by option id
-                                            // Example: $transposedOptions[57] contains all data for Purple option
-                                            ?>
-                                            onclick="loadSwatchImages(<?=isset($transposedOptions[$optionId]['products'][0]) ? $transposedOptions[$optionId]['products'][0] : 'null'?>)"
-                                         <?php endif;?>
-                                         style="<?=$swatchType == 'color' ? 'background:' . $escaper->escapeHtmlAttr($optionData['value']) . ' no-repeat center;' : ''?>">
-                                        <?=$swatchType == 'text' ? $escaper->escapeHtml($optionData['value']) : ''?>
-                                    </div>
-                                <?php if ($swatchType == 'text'): ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php endforeach; ?>
-                            </div>
-                            <input class="swatch-input super-attribute-select" name="super_attribute[<?=$attributeId?>]" type="text" value="" data-selector="super_attribute[<?=$attributeId?>]" data-validate="{required: true}" aria-required="true">
-                        </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+<div class="swatch-opt swatch-opt-<?= $escaper->escapeHtmlAttr($product->getId()) ?>" data-swatch-list="<?= $escaper->escapeUrl($block->getMediaCallback()) ?>"
+     data-product-url="<?= $escaper->escapeUrl($product->getProductUrl()) ?>" data-attributes="<?= count($attributes) ?>">
+    <?php foreach ($attributes as $attribute): ?>
+        <?php if (!$attribute['isSwatch']) {
+            continue;
+        } ?>
+        <div class="swatch-attribute <?= $escaper->escapeHtmlAttr($attribute['code']) ?>"
+             data-attribute-code="<?= $escaper->escapeHtmlAttr($attribute['code']) ?>"
+             data-attribute-id="<?= $escaper->escapeHtmlAttr($attribute['id']) ?>">
+            <span class="swatch-attribute-label"><?= $escaper->escapeHtml($attribute['label']) ?></span>
+            <div class="swatch-attribute-options clearfix">
+                <?php foreach ($attribute['options'] as $option): ?>
+                    <?php if ($option['type'] === 0): ?>
+                        <a href="<?= $escaper->escapeUrl($product->getProductUrl() . '#' . $attribute['code'] . '=' . $option['id']) ?>">
+                            <div class="swatch-option text"><?= $escaper->escapeHtml($option['text']) ?></div>
+                        </a>
+                    <?php else: ?>
+                        <div class="swatch-option <?= $escaper->escapeHtmlAttr($option['class']) ?>" role="button" tabindex="0"
+                             aria-label="<?= $escaper->escapeHtmlAttr($option['label']) ?>"
+                             data-option-id="<?= $escaper->escapeHtmlAttr($option['id']) ?>"
+                             data-product-id="<?= $escaper->escapeHtmlAttr($option['productId']) ?>"
+                             style="<?= $escaper->escapeHtmlAttr($option['style']) ?>"></div>
+                    <?php endif ?>
+                <?php endforeach ?>
             </div>
         </div>
-    </div>
-<!--</a>-->
-
+    <?php endforeach ?>
+</div>
+<?php // every product has the tag: its HTML is cached alone. The browser loads the file once, the script starts once ?>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('React_React::js/swatches.js')) ?>"></script>

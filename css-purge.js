@@ -58,13 +58,30 @@ export function removeFonts(families = []) {
     };
 }
 
-/** The file moves from the css folder of the theme to pub/static, so ../images/a.svg becomes <base>images/a.svg */
+/** @returns {string} the address of a file, given from the css folder of the theme, from the new place of the CSS */
+function moveUrl(url, base) {
+    let path = `${base}css/${url}`.replace(/(^|\/)(?:\.\/)+/g, '$1');
+    for (let shorter; (shorter = path.replace(/(^|\/)(?!\.\.\/)[^/:]+\/\.\.\//, '$1')) !== path;) path = shorter;
+
+    return path;
+}
+
+/**
+ * The file moves from the css folder of the theme to pub/static, so ../images/a.svg becomes <base>images/a.svg
+ * and a.svg becomes <base>css/a.svg. Whole addresses, /a.svg, data: and #id do not depend on the place
+ */
 export function moveUrls(base) {
+    const move = value => value.replace(
+        /url\(\s*(['"]?)(?![a-z][a-z0-9+.-]*:|[/#])([^'")]+?)\1\s*\)/gi,
+        (all, quote, url) => `url(${quote}${moveUrl(url, base)}${quote})`
+    );
+
     return {
         postcssPlugin: 'move-urls',
-        Declaration(declaration) {
-            if (base && declaration.value.includes('url(')) {
-                declaration.value = declaration.value.replace(/url\((['"]?)\.\.\//g, `url($1${base}`);
+        OnceExit(root) {
+            if (base) {
+                root.walkDecls(declaration => { declaration.value = move(declaration.value); });
+                root.walkAtRules('import', rule => { rule.params = move(rule.params); });
             }
         },
     };

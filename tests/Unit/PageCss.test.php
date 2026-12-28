@@ -228,3 +228,47 @@ test('the scripts of Magento are removed only from the optimised pages', functio
         ->and(cssPage('checkout_index_index', [], $on)->render($scripts, 'js'))->toContain('requirejs-config.js')
         ->and(cssPage('cms_index_index', [])->render($scripts, 'js'))->toContain('requirejs/require.js');
 });
+
+test('a word of the domain or the theme does not remove the files', function () {
+    $base = 'http://calendar-gallery-vue-require.shop/static/version1/frontend/Gallery/calendar/en_US/';
+    $files = ['mage/calendar.css', 'mage/gallery/gallery.css', 'css/styles-m.css', 'css/print.css', 'My_Module/css/gallery-list.css'];
+    $html = cssPage('catalog_category_view', ['category-styles-m.css'])->render(array_map(fn ($file) => $base . $file, $files));
+    expect(array_keys(styles($html)))->toEqualCanonicalizing(['category-styles-m.css', 'print.css', 'gallery-list.css']);
+
+    $config = ['react_vue_config/junk/remove' => '1'];
+    $html = cssPage('catalog_category_view', [], $config)->render([$base . 'requirejs/require.js', $base . 'js/theme.js'], 'js');
+    expect($html)->toContain('js/theme.js')->not->toContain('requirejs/require.js');
+});
+
+test('a file of a module with the same name stays', function () {
+    $base = 'http://shop/static/version1/frontend/Magento/luma/en_US/';
+    $html = cssPage('catalog_category_view', ['category-styles-m.css'])
+        ->render([$base . 'My_Module/css/gallery.css', $base . 'My_Module/css/styles-m.css', $base . 'mage/calendar.min.css']);
+
+    expect($html)->toContain('href="' . $base . 'My_Module/css/gallery.css"')
+        ->toContain('href="' . $base . 'My_Module/css/styles-m.css"')
+        ->not->toContain('calendar');
+});
+
+test('RequireJS is removed from a shop that merges its scripts, the other pages keep the merged file', function () {
+    $render = function (string $action, string $removed) {
+        $plugin = cssPage($action, [], ['react_vue_config/junk/remove' => $removed]);
+        $plugin->mergedInto = 'http://shop/static/_cache/merged/abc.js';
+        return $plugin->render(['http://shop/requirejs/require.js', 'http://shop/own.js'], 'js');
+    };
+
+    expect($render('cms_index_index', '1'))->toContain('own.js')->not->toContain('require')->not->toContain('merged')
+        ->and($render('checkout_index_index', '1'))->toContain('merged/abc.js')
+        ->and($render('cms_index_index', '0'))->toContain('merged/abc.js');
+});
+
+test('files are known by their path after a compact deploy', function () {
+    $module = 'http://shop/static/version1/frontend/Magento/base/default/';
+    $library = 'http://shop/static/version1/base/Magento/base/default/';
+    $html = cssPage('catalog_category_view', [])->render([$module . 'My_Module/css/gallery.css', $library . 'mage/gallery/gallery.css']);
+    expect($html)->toContain('My_Module/css/gallery.css')->not->toContain('mage/gallery');
+
+    $html = cssPage('catalog_category_view', [], ['react_vue_config/junk/remove' => '1', 'react_vue_config/react/enable' => '0'])
+        ->render([$module . 'React_React/js/react.production.min.js', $module . 'js/own.js'], 'js');
+    expect($html)->toContain('own.js')->not->toContain('react.production');
+});

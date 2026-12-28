@@ -14,7 +14,7 @@ class DeferJS implements ObserverInterface
 
     public function execute(\Magento\Framework\Event\Observer $observer)
     {
-        $removeAdobeJSJunk = boolval($this->config->getValue('react_vue_config/junk/remove'));
+        $removeAdobeJSJunk = boolval($this->config->getValue('react_vue_config/junk/remove', 'store'));
         if (isset($_GET['js-junk']) && in_array($_GET['js-junk'], ['true', 'false'], true)) {
             $removeAdobeJSJunk = $_GET['js-junk'] === 'true';
         }
@@ -91,7 +91,10 @@ class DeferJS implements ObserverInterface
         if (!preg_match('@<script[^>]*\ssrc="([^"]+/)requirejs/require(\.min)?\.js"@', $scripts, $theme)) {
             return $scripts;
         }
-        $loader = $theme[1] . 'React_React/js/after-paint.js';
+        // A shop that minifies its scripts has only the minified file. The compact deploy keeps the files of Magento
+        // libraries under base and the ones of modules under frontend
+        $path = str_replace('/base/Magento/base/default/', '/frontend/Magento/base/default/', $theme[1]);
+        $loader = $path . 'React_React/js/after-paint' . ($theme[2] ?? '') . '.js';
 
         return $preload . '<template id="scripts-after-paint">' . $scripts . '</template>'
             . '<script async src="' . $loader . '"></script>';
@@ -105,7 +108,7 @@ class DeferJS implements ObserverInterface
         if (in_array($_GET['defer-js'] ?? '', ['paint', 'bottom'], true)) {
             return $_GET['defer-js'] === 'paint';
         }
-        $configValue = $this->config->getValue('react_vue_config/junk/after_paint');
+        $configValue = $this->config->getValue('react_vue_config/junk/after_paint', 'store');
 
         return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
@@ -121,7 +124,7 @@ class DeferJS implements ObserverInterface
         }
         
         // Fall back to config (default to true if not set)
-        $configValue = $this->config->getValue('react_vue_config/junk/defer_js');
+        $configValue = $this->config->getValue('react_vue_config/junk/defer_js', 'store');
         return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
 
