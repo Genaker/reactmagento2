@@ -32,48 +32,9 @@ foreach ($imageIndex as $imageId => $options) {
     }
 }
 
-//dd($optionToImage);
-$configurableGallary = [];
-
-//TODO: move to the reusable method
-
-foreach ($configurableImages as $productId => $images) {
-    $galleryHtml = '<div class="gallery" id="product-gallery">
-        <div class="m-img" id="m-img">';
-
-    // Loop through images to find the main image
-    foreach ($images as $image) {
-        if ($image['isMain']) {
-            $galleryHtml .= '<img src="' . $image['img'] . '" src-full="' . $image['full'] . '" alt="' . htmlspecialchars($image['caption']) . '" id="mImg" width="700px" height="700px">';
-        }
-    }
-
-    $galleryHtml .= '</div>
-        <div class="thmb">';
-
-    // Loop through images to generate thumbnails
-    foreach ($images as $image) {
-        $galleryHtml .= '<img src="' . $image['thumb'] . '"
-        loading="lazy"
-        src-full="' . $image['full'] . '"
-        alt="' . htmlspecialchars($image['caption']) . '"
-        class="thumb"
-        onclick="
-            document.getElementById(\'mImg\').src=\'' . $image['img'] . '\';
-            document.getElementById(\'mImg\').setAttribute(\'src-full\', \'' . $image['full'] . '\');
-        ">';
-    }
-
-    $galleryHtml .= '</div>
-    </div>';
-
-    // Store the generated HTML in the array
-    $configurableGallery[$productId] = $galleryHtml;
-}
-
 ?>
 <script>
-var confGallery = <?=json_encode($configurableGallery)?>;
+var confGallery = <?= /* @noEscape */ json_encode($configurableImages ?: new \stdClass(), JSON_HEX_TAG) ?>;
 </script>
 
 <div class="swatch-opt" data-role="swatch-options"></div>
@@ -197,13 +158,10 @@ document.addEventListener("DOMContentLoaded", function () {
             // Get the selected option ID from data attributes
             const selectedGalleryOptionId = parseInt(this.getAttribute("data-option-gallery-id"));
 
-            // Find the product gallery container
-            const galleryContainer = document.getElementById("product-gallery");
+            const gallery = document.getElementById("product-gallery");
 
-            if (galleryContainer && confGallery[selectedGalleryOptionId]) {
-                // Update the gallery with the new HTML
-                galleryContainer.innerHTML = confGallery[selectedGalleryOptionId];
-                attachClickEvent();
+            if (gallery && gallery.htmlGallery && confGallery[selectedGalleryOptionId]) {
+                gallery.htmlGallery.updateData(confGallery[selectedGalleryOptionId]);
             }
         });
     });

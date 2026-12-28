@@ -60,21 +60,6 @@ test('a color changes the picture in the list', async ({ page }) => {
     await expect.poll(() => image.getAttribute('src')).not.toBe(before);
 });
 
-test('a color changes the gallery and a thumbnail the main picture', async ({ page }) => {
-    await open(page, pages.configurable);
-    const main = page.locator('#mImg');
-    const first = await main.evaluate(image => image.currentSrc);
-    await page.locator('.swatch-attribute.color .swatch-option').last().click();
-    await expect.poll(() => main.evaluate(image => image.currentSrc)).not.toBe(first);
-    await open(page, pages.simple);
-    const src = await main.evaluate(image => image.currentSrc);
-    const thumbs = page.locator('#product-gallery .thumb');
-    if (await thumbs.count() > 1) {
-        await thumbs.last().click();
-        await expect.poll(() => main.evaluate(image => image.currentSrc)).not.toBe(src);
-    }
-});
-
 test('the tabs of a product show their text', async ({ page }) => {
     await open(page, pages.simple);
     await expect(page.locator('#description')).toBeVisible();

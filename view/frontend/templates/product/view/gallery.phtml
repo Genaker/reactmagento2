@@ -1,337 +1,48 @@
 <?php
 /**
- * Copyright © Magento, Inc. All rights reserved.
- * See COPYING.txt for license details.
- */
-
-/**
- * Product media data template
+ * The product gallery as plain HTML: it is complete before any script runs.
  *
- * @var $block \Magento\Catalog\Block\Product\View\Gallery
- * @var $escaper \Magento\Framework\Escaper
+ * CSS does the swiping and the thumbnails, js/html-gallery.js adds the zoom, the video and the change of a colour.
+ *
+ * @var \React\React\Block\Product\View\Gallery $block
+ * @var \Magento\Framework\Escaper $escaper
  */
+$images = $block->getSlides();
+$width = (int)$block->getImageAttribute('product_page_image_medium', 'width') ?: 700;
+$height = (int)$block->getImageAttribute('product_page_image_medium', 'height') ?: $width;
+$mobileImage = $block->getMobileImageUrl();
 ?>
-
-<?php
-$product = $block->getProduct();
-$images = $block->getGalleryImages()->getItems();
-$mainImage = current(array_filter($images, function ($img) use ($block) {
-    return $block->isMainImage($img);
-}));
-
-if (!empty($images) && empty($mainImage)) {
-    $mainImage = $block->getGalleryImages()->getFirstItem();
-}
-
-// Function to encode an image as Base64
-function imageToBase64($imagePath)
-{
-    if (file_exists($imagePath)) {
-        $imageData = file_get_contents($imagePath);
-        $base64 = base64_encode($imageData);
-        $mimeType = mime_content_type($imagePath); // Get MIME type
-        return "data:$mimeType;base64,$base64";
-    }
-    return "";
-}
-
-
-$helper = $block->getData('imageHelper');
-$mainImageData = $mainImage ?
-$mainImage->getData('medium_image_url') :
-$helper->getDefaultPlaceholderUrl('image');
-$imageWidth = $block->getImageAttribute('product_page_image_medium', 'width');
-$imageHeight = $block->getImageAttribute('product_page_image_medium', 'height');
-$mobileImage = $helper->init($product, 'product_page_image_small')->resize(365, 260)->keepAspectRatio(true)->setQuality(90);
-$mobileImageUrl = $mobileImage->getUrl();
-
-// Use ObjectManager to get config directly (without custom block)
-$objectManager = \Magento\Framework\App\ObjectManager::getInstance();
-$scopeConfig = $objectManager->get(\Magento\Framework\App\Config\ScopeConfigInterface::class);
-$base64Image = $scopeConfig->isSetFlag(
-    'react_vue_config/product/base64_image',
-    \Magento\Store\Model\ScopeInterface::SCOPE_STORE
-); //wins 0.1-0.2s to LCP
-
-// Store original URL for preloading (before base64 conversion)
-$originalMobileImageUrl = $mobileImageUrl;
-
-if ($base64Image) {
-    $mobileImagePath = BP . '/pub/' . parse_url($mobileImageUrl, PHP_URL_PATH);
-    $mobileImageUrl = imageToBase64($mobileImagePath);
-}
-
-$gallaryData = $block->getGalleryImagesJson();
-
-$imagesJson = !empty($gallaryData) ? json_decode($gallaryData, true) : [];
-if (!is_array($imagesJson)) {
-    $imagesJson = [];
-}
-
-?>
-
-<!-- Gallery Container -->
-<div class="gallery" id="product-gallery">
-
-    <!-- Main Image Display -->
-        <div class="m-img" id="m-img">
-            <?php if (!empty($imagesJson)): ?>
-                <?php foreach ($imagesJson as $n => $image): ?>
-                    <?php if (isset($image['isMain']) && $image['isMain']): ?>
-                        <!-- Responsive image -->
-                        <picture id="mob-pict">
-                            <source media="(max-width: 600px)" srcset="<?=$mobileImageUrl?>">
-                            <source media="(max-width: 1024px)" srcset="<?=isset($image['img']) ? $image['img'] : ''?>">
-                            <img src="<?=isset($image['img']) ? $image['img'] : '';?>" alt="<?=isset($image['caption']) ? $image['caption'] : '';?>" id="mImg" width="700px" src-full="<?=isset($image['img']) ? $image['img'] : ''?>" height="700px" fetchpriority="high">
-                        </picture>
-                        <?php if (!$base64Image): 
-                            // Use ImagePreload class directly
-                            $imagePreload = $objectManager->get(\React\React\Features\ImagePreload::class);
-                            $imagePreload->preloadImage($originalMobileImageUrl, $base64Image);
-                        endif; ?>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-            <?php elseif (!empty($mainImage)): ?>
-                <!-- Fallback to main image if JSON not available -->
-                <picture id="mob-pict">
-                    <source media="(max-width: 600px)" srcset="<?=$mobileImageUrl?>">
-                    <source media="(max-width: 1024px)" srcset="<?=$mainImage->getData('medium_image_url')?>">
-                    <img src="<?=$mainImage->getData('medium_image_url');?>" alt="<?=$mainImage->getData('label');?>" id="mImg" width="700px" src-full="<?=$mainImage->getData('large_image_url')?>" height="700px" fetchpriority="high">
+<style><?= /* @noEscape */ $block->getGalleryCss() ?></style>
+<div class="gallery html-gallery" id="product-gallery" data-html-gallery
+     role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Product images')) ?>"
+     style="--gallery-ratio: <?= $width ?> / <?= $height ?>">
+    <div class="m-img" id="m-img" data-gallery-stage tabindex="0">
+        <?php foreach ($images as $number => $image): ?>
+            <a class="gallery-slide<?= $image['videoUrl'] ? ' gallery-video' : '' ?>" id="gallery-image-<?= $number ?>"
+               href="<?= $escaper->escapeUrl($image['videoUrl'] ?: $image['full']) ?>">
+                <picture>
+                    <?php if ($number === 0 && $mobileImage): ?>
+                        <source media="(max-width: 600px)" srcset="<?= $escaper->escapeHtml($mobileImage) ?>"/>
+                    <?php endif ?>
+                    <img src="<?= $escaper->escapeUrl($image['img']) ?>"
+                         alt="<?= $escaper->escapeHtmlAttr($image['caption']) ?>"
+                         width="<?= $width ?>" height="<?= $height ?>"
+                         <?= $number === 0 ? 'id="mImg" fetchpriority="high"' : 'loading="lazy"' ?>/>
                 </picture>
-                <?php if (!$base64Image): 
-                    // Use ImagePreload class directly
-                    $imagePreload = $objectManager->get(\React\React\Features\ImagePreload::class);
-                    $imagePreload->preloadImage($originalMobileImageUrl, $base64Image);
-                endif; ?>
-            <?php endif; ?>
-        </div>
-
-    <!-- Thumbnail Navigation -->
-    <div class="thmb">
-        <?php if (count($images) > 1): foreach ($images as $image): ?>
-			            <img src="<?=$image->getData('small_image_url');?>" src-full="<?=$image->getData('large_image_url');?>" loading="lazy" fetchpriority="low" alt="<?=$image->getData('label');?>" class="thumb" onclick="document.querySelectorAll('#mob-pict source').forEach(source => source.remove());document.getElementById('mImg').src='<?=$image->getData('large_image_url');?>';document.getElementById('mImg').setAttribute('src-full','<?=$image->getData('large_image_url');?>');">
-			        <?php endforeach;endif; ?>
-        <?php if (count($images) <= 1) {echo "<style>@media (max-width: 768px) {.gallery {min-height: 255px !important;}</style>";}?>
+            </a>
+        <?php endforeach ?>
+    </div>
+    <div class="thmb" data-gallery-thumbs<?= count($images) > 1 ? '' : ' hidden' ?>>
+        <?php foreach ($images as $number => $image): ?>
+            <a class="thumb" href="#gallery-image-<?= $number ?>"<?= $number === 0 ? ' aria-current="true"' : '' ?>>
+                <img src="<?= $escaper->escapeUrl($image['thumb']) ?>"
+                     alt="<?= $escaper->escapeHtmlAttr($image['caption']) ?>"
+                     width="90" height="90" loading="lazy" fetchpriority="low"/>
+            </a>
+        <?php endforeach ?>
     </div>
 </div>
-
-<!-- Popup container -->
-<div id="popup" class="image-popup">
-    <button class="close-btn" onclick="closePopup()">X</button>
-    <img id="popup-img" src="" alt="Full Image">
-</div>
-
-<style>
-/* Gallery Styling */
-.gallery {
-    min-height: 530px;
-    margin: auto;
-    text-align: center;
-}
-@media only screen and (min-width: 767px){
-#product-gallery {
-    --min-height: 800px;
-}
-}
-/* Main Image */
-.m-img img {
-    width: 100%;
-    min-height: 400px;
-    object-fit: cover;
-    border-radius: 8px;
-    transition: opacity 0.3s ease-in-out;
-}
-/* thmb */
-.thmb {
-    display: flex;
-    justify-content: center;
-    margin-top: 10px;
-    gap: 10px;
-}
-.thmb img {
-    width: 90px;
-    height: 90px;
-    object-fit: cover;
-    cursor: pointer;
-    border-radius: 5px;
-    border: 2px solid transparent;
-    transition: border 0.3s ease-in-out;
-}
-
-/* Highlight selected thumbnail */
-.thmb img:hover {
-    border: 2px solid #007bff;
-}
-
-/* Responsive Adjustments */
-@media (max-width: 768px) {
-    .gallery {
-        min-height: 350px;
-        max-width: 90%;
-    }
-    .m-img img {
-        max-height: 300px;
-        min-height: 255px;
-    }
-    .thmb {
-        gap: 5px;
-    }
-    .thmb img {
-        width: 70px;
-        height: 90px;
-    }
-}
-
-@media (max-width: 480px) {
-    .m-img img {
-        max-height: 250px;
-    }
-    .thmb img {
-        width: 60px;
-        height: 80px;
-    }
-}
-</style>
-<?php //Other styles?>
-<style>
-         /* Style for the popup background */
-         .image-popup {
-            display: none; /* Hidden by default */
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8); /* Dark overlay */
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-        }
-
-        /* Popup content container (keeps image & button together) */
-        .popup-content {
-            position: relative;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        /* Popup image */
-        .popup-content img {
-            max-width: 90%;
-            max-height: 90vh; /* Prevents image from being too tall */
-            border-radius: 8px;
-            box-shadow: 0 4px 10px rgba(255, 255, 255, 0.2);
-            cursor: zoom-out; /* Zoom out cursor for full image */
-        }
-
-        /* Close button inside the popup */
-        .close-btn {
-            position: absolute;
-            top: 10px;
-            right: 30px;
-            font-size: 25px;
-            border: none;
-            padding: 8px 12px;
-            cursor: pointer;
-            z-index: 1001;
-            transition: background 0.3s;
-        }
-
-        /* Close button hover effect */
-        .close-btn:hover {
-            background: rgba(255, 255, 255, 0.5);
-            color: black;
-        }
-
-        /* Image hover effect (cursor zoom-in) */
-        .m-img img {
-            cursor: zoom-in;
-            transition: transform 0.3s ease-in-out;
-        }
-
-        /* Mobile adjustments */
-        @media screen and (max-width: 600px) {
-            .popup-content img {
-                max-width: 95%;
-                max-height: 80vh;
-            }
-
-            .close-btn {
-                font-size: 20px;
-                top: 5px;
-                right: 45px;
-                padding: 6px 10px;
-            }
-            
-        }
-</style>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    // Select all tab titles
-    const tabTitles = document.querySelectorAll(".data.item.title");
-
-    tabTitles.forEach(title => {
-        title.addEventListener("click", function () {
-            const targetId = this.querySelector("a").getAttribute("href").replace("#", "");
-            const targetContent = document.getElementById(targetId);
-
-            if (!targetContent) return;
-
-            // Hide all other tab contents and remove active class from other titles
-            document.querySelectorAll(".data.item.content").forEach(content => {
-                content.style.display = "none";
-            });
-            document.querySelectorAll(".data.item.title").forEach(tab => {
-                tab.classList.remove("active");
-            });
-
-            // Toggle the selected tab content
-            targetContent.style.display = "block";
-            this.classList.add("active");
-        });
-    });
-});
-</script>
-
-<script>
-
-const popup = document.getElementById('popup');
-
-function attachClickEvent(){
-    // Select the image and popup elements
-    const img = document.getElementById('m-img');
-    const popupImg = document.getElementById('popup-img');
-
-    // Click event to show full-size image
-    img.addEventListener('click', function () {
-        const img = document.getElementById('mImg');
-        const fullSrc = img.getAttribute('src-full'); // Get full-size image URL
-        popupImg.src = fullSrc;
-        popup.style.display = 'flex'; // Show popup
-    });
-}
-    // Function to close popup
-    function closePopup() {
-        if(popup){
-            popup.style.display = 'none';
-        }
-    }
-
-    // Close popup when clicking outside the image
-    popup.addEventListener('click', function (event) {
-        if (event.target === popup) {
-            closePopup();
-        }
-    });
-
-    // Listen for ESC key press
-document.addEventListener('keydown', function (event) {
-    if (event.key === "Escape" || event.key === "Esc") { // Check for ESC key
-        closePopup();
-    }
-});
-
-attachClickEvent();
-
-</script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('React_React::js/html-gallery.js')) ?>"></script>
+<?php if ($block->isMagentoJsRemoved()): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('React_React::js/product-tabs.js')) ?>"></script>
+<?php endif ?>

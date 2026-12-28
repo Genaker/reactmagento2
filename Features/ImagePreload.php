@@ -28,12 +28,14 @@ class ImagePreload
      * @param string $imageUrl The URL of the image to preload
      * @param bool $isBase64 Whether the image is base64 encoded (skip preload if true)
      * @param string $fetchpriority Priority level: 'high', 'low', or 'auto' (default: 'high')
+     * @param string $media For which screens, otherwise a computer loads the image of a phone too
      * @return void
      */
-    public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high')
+    public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high', $media = '')
     {
         if (!$isBase64 && !empty($imageUrl)) {
-            $this->add("<" . $imageUrl . ">; rel=preload; as=image; fetchpriority=" . $fetchpriority);
+            $this->add("<" . $imageUrl . ">; rel=preload; as=image; fetchpriority=" . $fetchpriority
+                . ($media === '' ? '' : '; media="' . $media . '"'));
         }
     }
 

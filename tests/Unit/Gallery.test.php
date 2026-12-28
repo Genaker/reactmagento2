@@ -20,7 +20,7 @@ class MockImagePreload extends \React\React\Features\ImagePreload
     {
     }
     
-    public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high')
+    public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high', $media = '')
     {
         $this->preloadCalled = true;
         $this->preloadUrl = $imageUrl;
@@ -116,7 +116,8 @@ class GalleryTestHelper
             $context,
             $arrayUtils,
             $jsonEncoder,
-            $imagePreload
+            $imagePreload,
+            new \React\React\Settings($this->mockScopeConfig)
         );
         
         // Inject mock ScopeConfig using reflection

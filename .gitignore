@@ -97,3 +97,4 @@ package-lock.json
 tests/Browser/node_modules
 tests/Browser/test-results
 tests/Browser/playwright-report
+tests/PageSpeed/node_modules
