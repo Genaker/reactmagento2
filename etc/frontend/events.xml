@@ -2,7 +2,12 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
     <event name="controller_front_send_response_before">
         <observer name="react_defercss" instance="React\React\DeferCSS" shared="false" />
+        <observer name="react_fullcss" instance="React\React\FullCSS" shared="false" />
         <observer name="react_loaderimage" instance="React\React\LoaderImage" shared="false" />
+        <observer name="react_imagesizes" instance="React\React\ImageSizes" shared="false" />
         <observer name="react_deferjs" instance="React\React\DeferJS" shared="false" />
+    </event>
+    <event name="layout_load_before">
+        <observer name="react_gallery_layout" instance="React\React\Observer\GalleryLayout" />
     </event>
 </config>

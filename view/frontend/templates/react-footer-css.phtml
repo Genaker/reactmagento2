@@ -2,7 +2,7 @@
 $product = $this->registry->registry('current_product');
 ?>
 <!-- CSS Footer Start -->
-<?php /* Only Luma Demo Needs this */ if (!$product): ?>
+<?php /* Only Luma Demo Needs this */ if (!$product && is_file(BP . '/pub/media/styles.css')): ?>
 <link  rel="stylesheet"  media="print" onload="this.onload=null;this.media='all';"  href="/media/styles.css" >
 <?php endif; ?>
 
@@ -245,6 +245,11 @@ display: none;
     display: none;
 }
 
+/* Magento's scripts write the messages into the block and do not show it */
+.page.messages:has(.message) {
+    display: block;
+}
+
 /* Success Message Styling */
 .message-success {
     background-color: #e6f9e6;
@@ -324,7 +329,6 @@ display: none;
         document.querySelectorAll('a.action.showcart, a.action.compare, a.action.compare.no-display, a.action.compare.primary').forEach(function(link){
             link.setAttribute('rel','nofollow noindex');
             link.setAttribute('data-noindex','true');
-            if(!link.getAttribute('href')||link.getAttribute('href')!=='#') link.setAttribute('href','#');
         });
         
     }

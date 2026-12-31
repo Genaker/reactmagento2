@@ -15,8 +15,12 @@ class MockImagePreload extends \React\React\Features\ImagePreload
     public $preloadUrl = null;
     public $preloadIsBase64 = null;
     public $preloadPriority = null;
+
+    public function __construct()
+    {
+    }
     
-    public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high')
+    public function preloadImage($imageUrl, $isBase64 = false, $fetchpriority = 'high', $media = '')
     {
         $this->preloadCalled = true;
         $this->preloadUrl = $imageUrl;
@@ -112,7 +116,8 @@ class GalleryTestHelper
             $context,
             $arrayUtils,
             $jsonEncoder,
-            $imagePreload
+            $imagePreload,
+            new \React\React\Settings($this->mockScopeConfig)
         );
         
         // Inject mock ScopeConfig using reflection
@@ -167,145 +172,12 @@ beforeEach(function () {
     ]);
 });
 
-test('preloadMobileImage sets Link header using header() function', function () {
-    $imageUrl = 'https://example.com/image.jpg';
-    $isBase64 = false;
-    
-    // Clear any existing Link headers
-    if (function_exists('header_remove')) {
-        header_remove('Link');
-    }
-    
-    // Mock headers_sent() to return false if possible
-    $this->helper->preloadMobileImage($imageUrl, $isBase64);
-    
-    // Check headers_list() for Link header
-    $headers = headers_list();
-    $linkHeader = null;
-    foreach ($headers as $header) {
-        if (stripos($header, 'Link:') === 0) {
-            $linkHeader = $header;
-            break;
-        }
-    }
-    
-    // Header may not be set if headers_sent() returns true (expected in some test environments)
-    if ($linkHeader !== null) {
-        expect($linkHeader)->toContain($imageUrl);
-        expect($linkHeader)->toContain('rel=preload');
-        expect($linkHeader)->toContain('as=image');
-        expect($linkHeader)->toContain('fetchpriority=high');
-    } else {
-        // If headers were already sent or header wasn't set for other reasons, that's acceptable in test environment
-        // The important thing is that the method was called without errors
-        expect(true)->toBeTrue();
-    }
-});
+test('preloadMobileImage passes the picture on with high priority', function () {
+    $this->helper->preloadMobileImage('https://example.com/image.jpg');
 
-test('preloadMobileImage skips header when base64 is true', function () {
-    $imageUrl = 'https://example.com/image.jpg';
-    
-    // Clear any existing Link headers
-    if (function_exists('header_remove')) {
-        header_remove('Link');
-    }
-    
-    // Test with base64 = true (should not set header)
-    $this->helper->preloadMobileImage($imageUrl, true);
-    $headers = headers_list();
-    $hasLinkHeader = false;
-    foreach ($headers as $header) {
-        if (stripos($header, 'Link:') === 0 && stripos($header, $imageUrl) !== false) {
-            $hasLinkHeader = true;
-            break;
-        }
-    }
-    expect($hasLinkHeader)->toBeFalse();
-    
-    // Test with base64 = false (should set header if headers not sent)
-    if (!headers_sent()) {
-        $this->helper->preloadMobileImage($imageUrl, false);
-        $headers = headers_list();
-        $hasLinkHeader = false;
-        foreach ($headers as $header) {
-            if (stripos($header, 'Link:') === 0 && stripos($header, $imageUrl) !== false) {
-                $hasLinkHeader = true;
-                break;
-            }
-        }
-        // Only check if headers weren't already sent
-        if (headers_sent()) {
-            // Headers were already sent, so header() won't work - this is expected
-            expect(true)->toBeTrue();
-        } elseif ($hasLinkHeader) {
-            expect($hasLinkHeader)->toBeTrue();
-        }
-        // If headers weren't sent but header wasn't set, that's also acceptable (test environment limitation)
-    }
-});
-
-test('preloadMobileImage always uses high priority', function () {
-    $imageUrl = 'https://example.com/image.jpg';
-    
-    if (!headers_sent()) {
-        if (function_exists('header_remove')) {
-            header_remove('Link');
-        }
-        $this->helper->preloadMobileImage($imageUrl, false);
-        $headers = headers_list();
-        $linkHeader = null;
-        foreach ($headers as $header) {
-            if (stripos($header, 'Link:') === 0 && stripos($header, $imageUrl) !== false) {
-                $linkHeader = $header;
-                break;
-            }
-        }
-        if ($linkHeader !== null) {
-            expect($linkHeader)->toContain('fetchpriority=high');
-        }
-    }
-});
-
-test('preloadMobileImage handles empty image URL', function () {
-    $imageUrl = '';
-    
-    if (function_exists('header_remove')) {
-        header_remove('Link');
-    }
-    
-    $this->helper->preloadMobileImage($imageUrl, false);
-    
-    // Should not set header for empty URL
-    $headers = headers_list();
-    $hasLinkHeader = false;
-    foreach ($headers as $header) {
-        if (stripos($header, 'Link:') === 0) {
-            $hasLinkHeader = true;
-            break;
-        }
-    }
-    expect($hasLinkHeader)->toBeFalse();
-});
-
-test('preloadMobileImage handles base64 data URL', function () {
-    $imageUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
-    
-    if (function_exists('header_remove')) {
-        header_remove('Link');
-    }
-    
-    $this->helper->preloadMobileImage($imageUrl, true);
-    
-    // Should not set header for base64 images
-    $headers = headers_list();
-    $hasLinkHeader = false;
-    foreach ($headers as $header) {
-        if (stripos($header, 'Link:') === 0 && stripos($header, $imageUrl) !== false) {
-            $hasLinkHeader = true;
-            break;
-        }
-    }
-    expect($hasLinkHeader)->toBeFalse();
+    expect($this->imagePreload->preloadUrl)->toBe('https://example.com/image.jpg')
+        ->and($this->imagePreload->preloadIsBase64)->toBeFalse()
+        ->and($this->imagePreload->preloadPriority)->toBe('high');
 });
 
 test('Gallery block extends Magento Gallery', function () {

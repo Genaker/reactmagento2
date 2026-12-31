@@ -1,0 +1,8 @@
+{
+  "name": "react-luma-pagespeed",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19" },
+  "scripts": { "test": "node pagespeed.mjs mobile && node pagespeed.mjs desktop" },
+  "devDependencies": { "chrome-launcher": "^1.2.0", "lighthouse": "^13.9.0" }
+}

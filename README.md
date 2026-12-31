@@ -6,20 +6,159 @@ React-Luma is 20% faster than any M2 front-end, including Hyva, today!
 
 <img width="781" alt="image" src="https://github.com/user-attachments/assets/adad25f3-d394-4b00-8661-52e3165f6af7" />
 
-## CSS Deployment Guide
+## How the CSS works
 
-**Known issue**: The CSS files are not loading correctly on the frontend. The layout is broken due to missing or non-deployed static CSS assets.
-It is because not deployed React-Luma optimised CSS. 
-If specific CSS files from the extension are missing, manually copy them:
-‘’’
-cp -R {path to extension}/pub/static/* pub/static/
-‘’’
+Luma loads the CSS of the whole theme on every page. The module has small files with only the rules that a page uses:
 
-## SCSS to CSS Compilation Manual
-To compile SCSS files in React-Luma, navigate to the module directory (vendor/genaker/magento-reactjs) and run node css-compile.js. This script automatically finds all .scss files in pub/static/, compiles them to minified CSS using Sass and PostCSS with autoprefixer and cssnano, and outputs detailed statistics including file sizes and selector counts. The compiled .min.css files are saved in the same directory, ready for production use. Ensure Node.js is installed and run npm install first to install dependencies (sass, postcss, autoprefixer, cssnano, glob).
+| File in `pub/static` | Page |
+|---|---|
+| `home-styles-m.css` | Home |
+| `category-styles-m.css` | Category and search |
+| `product-styles-m.css` | Product |
+| `styles-m.css` | All other pages |
+| `styles-l.css` | The part for wide screens, all pages |
 
-## CSS Purge Tool
-The project includes a powerful CSS purging tool that removes unused CSS selectors to optimize file sizes and improve performance. The tool uses PurgeCSS with support for URL fetching, local content scanning, and advanced configuration options including ignore patterns and blocklists. To use the CSS purge tool, navigate to `vendor/genaker/magento-reactjs/` and run `node css-purge.js --css path/to/your/file.css`. The tool supports file-specific configurations via `purge.json`, can fetch content from URLs using `--url` parameters, scan local files with `--path` parameters, and apply custom configurations with `--config`. It automatically removes development classes (`.debug-*`, `.test-*`) and deprecated code (`.deprecated-*`, `.old-*`) while preserving critical selectors through safelists. For detailed usage instructions and examples, see the comprehensive documentation in `vendor/genaker/magento-reactjs/PURGE_README.md`.
+`bin/magento setup:static-content:deploy` copies them from `pub/static` of the module to `pub/static` of the shop. In
+developer mode copy them once by hand:
+
+```
+cp -R vendor/genaker/react-luma/pub/static/* pub/static/
+```
+
+**A file that is not there is not used.** The page then keeps the CSS of the theme, nothing breaks. So you can use only
+some of the files, or add `category-critical-m.css`, `product-critical-m.css` and `home-critical-m.css`: with a critical
+file the rest of the CSS does not block the page.
+
+If your theme or your pages differ from Luma, make the files again from your own pages: see [PURGE_README.md](PURGE_README.md).
+
+### The full CSS after the page
+
+Content that is changed in the admin, above all in Page Builder, can need rules that were not used when the files were
+made. As a safety net the full CSS of the theme can be loaded after the page, without blocking it. It is **off by
+default**, because it loads again what the page already has. Better make the small files again.
+
+```
+bin/magento config:set react_vue_config/css/full 1   # 0 never (default), 1 pages with Page Builder content, 2 always
+```
+
+Add `?full-css=true` or `?full-css=false` to an address to compare.
+
+### Your own SCSS
+
+`npm install && node css-compile.js` in the folder of the module (`vendor/genaker/react-luma`) compiles the `.scss` files
+of `pub/static` to `.min.css`.
+
+## Product gallery without Fotorama
+
+The gallery comes from the server as finished HTML. Swiping and the thumbnails are CSS and work without JavaScript; a small
+script adds the zoom, the keyboard, the video and the images of another colour. The main image is the largest element of
+the page, so nothing delays the LCP.
+
+### The first picture for phones
+
+A phone gets a smaller first picture, in both galleries. It is the image `product_page_image_mobile_small`
+of `etc/view.xml`, so a theme changes it in its own `etc/view.xml`:
+
+```xml
+<media>
+    <images module="Magento_Catalog">
+        <image id="product_page_image_mobile_small" type="image">
+            <width>400</width>
+            <height>400</height>
+        </image>
+    </images>
+</media>
+<vars module="React_React">
+    <var name="image_quality">
+        <var name="product_page_image_mobile_small">75</var>
+    </var>
+    <var name="mobile_small_image_max_screen">430</var>
+</vars>
+```
+
+- The size has the shape of `product_page_image_medium` and is as wide as the gallery on the widest screen that gets it.
+- `mobile_small_image_max_screen` is the widest screen in px that gets it; wider ones get `product_page_image_medium`.
+
+With Fotorama (setting "HTML gallery" off) the picture is used only when the Fotorama of the shop can take the image
+of the page as its first frame (option `startframe`). An older Fotorama makes its own image, and a second picture
+would only be one more download there.
+
+### JPEG quality of any product image
+
+Magento has one JPEG quality for all product images. With this module a theme sets it for any image id
+in its `etc/view.xml`:
+
+```xml
+<vars module="React_React">
+    <var name="image_quality">
+        <var name="category_page_grid">70</var>
+        <var name="product_page_image_large">90</var>
+    </var>
+</vars>
+```
+
+An image without a value keeps the quality of the shop. The quality is a part of the file name, so a changed value
+makes new files, and `bin/magento catalog:images:resize` and the page make the same ones.
+
+## Pictures of CMS blocks
+
+Pictures without `width` and `height` make the page jump when they arrive (CLS). The module writes the size of the file
+into the tag.
+
+## Options of configurable products
+
+With the HTML gallery the module draws the options itself, `js/swatches.js` (no jQuery) does the rest: the price of the
+chosen product and its quantity discounts, its images, a choice from a link (`?color=50`), options that can not be bought with the current choice, and the button. Text, color, image
+and empty swatches work, an attribute that is no swatch is shown as a list. In a category a color changes the picture
+and goes along to the cart or to the page of the product.
+
+Fotorama needs the scripts of Magento, and the module removes them by default. To have Fotorama switch both settings,
+with the first one alone at 1 the product page keeps the HTML gallery:
+
+```bash
+php bin/magento config:set react_vue_config/junk/remove 0
+php bin/magento config:set react_vue_config/product/html_gallery 0
+php bin/magento cache:flush
+```
+
+With Fotorama (`product/html_gallery` = 0 or `?gallery=fotorama`) a product page has the swatches of Magento. So does
+a product that is opened from the cart or a wish list to change its options.
+
+## Loader image
+
+Magento downloads `images/loader-1.gif` (17 KB) on every page, although the loader is not shown: the mini cart and the
+login popup make its element when the page starts. The module puts a small animated SVG into the page instead, so there
+is no request for it. This works on all pages, the checkout too.
+
+If your theme has its own `images/loader-1.gif` and you want to keep it, switch the observer off in `etc/frontend/events.xml`
+of your module: `<observer name="react_loaderimage" disabled="true" />` in the event `controller_front_send_response_before`.
+
+## Knockout in short tasks
+
+Knockout applies all bindings of a page in one task. Our copy pauses every 30 ms (`ko.options.bindingTimeBudget`), so the
+page answers in between. After an update of Magento merge its file again:
+
+```
+npm run knockout -- <magento>/lib/web/knockoutjs/knockout.js
+npx terser@5 pub/static/frontend/Magento/luma/en_US/knockoutjs/knockout.js -c -m --comments '/^!/' \
+    -o pub/static/frontend/Magento/luma/en_US/knockoutjs/knockout.min.js
+```
+
+`setup:static-content:deploy` puts it into every theme and language of the shop.
+
+## Tests
+
+| What | How |
+|---|---|
+| Unit | `cd tests && composer install && MAGENTO_ROOT=<magento> vendor/bin/pest` |
+| Purge tool, Knockout | `npm install && MAGENTO_ROOT=<magento> npm test` |
+| Browser, on a shop with the Luma sample data | `cd tests/Browser && npm install && SHOP_URL=http://shop.test/ npx playwright test` |
+| PageSpeed (Lighthouse) with limits | `cd tests/PageSpeed && npm install && SHOP_URL=http://shop.test/ npm test` |
+
+The browser tests need a few more products: run `php <module>/tests/Browser/fixtures.php` once in the root of the test shop,
+then `bin/magento indexer:reindex` and `bin/magento cache:flush`.
+
+GitHub runs all of them for every push and pull request.
 
 # Video overview of the React-Luma
 
@@ -36,20 +175,11 @@ php bin/magento config:set dev/js/move_script_to_bottom 1
 
 ![React + Magento 2](https://github.com/Genaker/reactmagento2/blob/master/KnockoutMagento2React.png)
 
-## Loader image
-
-Magento downloads `images/loader-1.gif` (17 KB) on every page, although the loader is not shown: the mini cart and the
-login popup make its element when the page starts. The module puts a small animated SVG into the page instead, so there
-is no request for it. This works on all pages, the checkout too.
-
-If your theme has its own `images/loader-1.gif` and you want to keep it, switch the observer off in `etc/frontend/events.xml`
-of your module: `<observer name="react_loaderimage" disabled="true" />` in the event `controller_front_send_response_before`.
-
 ## JavaScript Optimization Configuration
 
 To optimize JavaScript performance with existing Magento JS no JS changes needed!!, configure the following settings:
 
-**Important:** This module uses native Magento JavaScript methods and APIs. No custom JavaScript modifications are required - all optimizations work with Magento's existing JavaScript implementation out of the box. The module leverages Magento's built-in JavaScript functionality (`requirejs`, `mage/requirejs/mixins.js`, `requirejs-config.js`, etc.) without replacing or modifying core Magento JS files. The module leverages Magento's built-in JavaScript functionality (`requirejs`, `mage/requirejs/mixins.js`, `requirejs-config.js`, etc.) without replacing or modifying core Magento JS files.
+**Important:** This module uses native Magento JavaScript methods and APIs. You do not have to change your JavaScript - all optimizations work with Magento's existing JavaScript implementation out of the box. The module leverages Magento's built-in JavaScript functionality (`requirejs`, `mage/requirejs/mixins.js`, `requirejs-config.js`, etc.) only Knockout is replaced by a copy that works in short tasks.
 
 ### 1. Move JS to Bottom (Defer JS)
 Enable the module's "Defer JS" feature to move JavaScript files to the bottom of the page for better performance. Scripts with `no-defer` attribute are preserved in their original position.
@@ -68,6 +198,19 @@ php bin/magento cache:clean
 **Via GET Parameter (for testing):**
 - Add `?defer-js=true` to any URL to enable temporarily
 - Add `?defer-js=false` to disable temporarily
+
+**The scripts start after the first paint.** The scripts at the bottom of a page are usually loaded before the browser
+paints it, so RequireJS starts first and the page and its largest picture appear later. The module keeps the moved
+scripts in a `<template>`, preloads their files, and the small `React_React/js/after-paint.js` runs them in their order
+right after the first frame. It does not wait for the `load` event or for a click, the page is interactive as early as
+before. A script that listens for `DOMContentLoaded` or `load` is still called. On by default:
+
+```bash
+php bin/magento config:set react_vue_config/junk/after_paint 1   # 0: the scripts only move to the bottom
+```
+
+`?defer-js=paint` and `?defer-js=bottom` choose it for one request. Measured with Lighthouse (mobile) on Luma with the
+sample data: product page LCP 2.9 s to 1.9 s, home page 2.1 s to 1.4 s, FCP 1.5 s to 0.9 s.
 
 ### 2. Disable JavaScript Bundling (!Important)
 **Important:** Disable Magento's JavaScript bundling to prevent conflicts and ensure proper script loading order.
@@ -190,7 +333,11 @@ Magento 2 uses a modern Symphony approach but it still has a lot of legacy code.
 composer require genaker/react-luma
 ```
 # Deploy static
-React Luma doesn't use native magento Less generated CSS. Instead you need copy pre-optimised style from module *pub/static* content(CSS) to the root *pub/static*
+```
+bin/magento setup:upgrade
+bin/magento setup:static-content:deploy
+```
+See "How the CSS works" above.
 
 # Disable dafault Adobe's broken Magento 2 KnockoutJS UI Components from the frontend
 

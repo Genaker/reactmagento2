@@ -6,7 +6,11 @@
   "main": "index.js",
   "scripts": {
     "start": "webpack --mode development --watch",
-    "build": "webpack --mode production"
+    "build": "webpack --mode production",
+    "purge": "node css-purge.js --all",
+    "knockout": "node knockout-build.js",
+    "core": "terser view/frontend/web/js/react-core.js --compress --mangle -o view/frontend/web/js/react-core.min.js",
+    "test": "node --test tests/Tools/*.test.mjs"
   },
   "author": "",
   "license": "ISC",
@@ -25,20 +29,24 @@
     "webpack-livereload-plugin": "^2.2.0"
   },
   "dependencies": {
-    "@fullhuman/postcss-purgecss": "^5.0.0",
+    "@fullhuman/postcss-purgecss": "^9.1.0",
     "autoprefixer": "^10.4.21",
     "chokidar": "^3.5.3",
-    "cssnano": "^7.1.0",
+    "cssnano": "^10.2.0",
     "fs-extra": "^11.3.0",
     "glob": "^11.0.3",
     "html-react-parser": "^0.7.1",
     "js-cookie": "^2.2.0",
-    "node-fetch": "^2.7.0",
-    "postcss": "^8.5.6",
+    "postcss": "^8.5.35",
     "postcss-cli": "^11.0.1",
+    "purgecss-from-html": "^9.1.0",
     "react": "^16.8.6",
     "react-dom": "^16.8.6",
-    "sass": "^1.89.2"
+    "sass": "^1.89.2",
+    "terser": "^5.44.0"
   },
-  "keywords": []
+  "keywords": [],
+  "engines": {
+    "node": ">=22.19"
+  }
 }

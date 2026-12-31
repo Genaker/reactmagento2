@@ -43,7 +43,7 @@ class DeferCSS implements ObserverInterface
         }
         
         // Fall back to config (default to true if not set)
-        $configValue = $this->config->getValue('react_vue_config/css/defer_css');
+        $configValue = $this->config->getValue('react_vue_config/css/defer_css', 'store');
         return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
 
@@ -66,42 +66,11 @@ class DeferCSS implements ObserverInterface
                     continue;
                 }
                 
-                $href = $this->extractHref($stylesLTag);
-                $media = $this->extractMedia($stylesLTag);
-                
-                // Build preload link for desktop (in HTML source)
-                $preloadLink = '<link rel="preload" as="style" fetchpriority="high" href="' . htmlspecialchars($href, ENT_QUOTES) . '"' . ($media ? ' media="' . htmlspecialchars($media, ENT_QUOTES) . '"' : '') . '>';
-                
-                // Build the deferred script
-                // Desktop: uses document.write() for blocking synchronous load before FCP
-                // Mobile: uses setTimeout with createElement for async delayed load
-                $deferredScript = '<script no-defer>
-  (function () {
-    var isDesktop = window.matchMedia("(min-width: 768px)").matches;
-
-    if (isDesktop) {
-      // Acts as if the <link> was in original HTML → BLOCKS before FCP
-      document.write(
-        \'<link rel="stylesheet" href="' . htmlspecialchars($href, ENT_QUOTES) . '"' . ($media ? ' media="' . htmlspecialchars($media, ENT_QUOTES) . '"' : '') . '>\'
-      );
-    } else {
-      // Mobile: delayed, non-blocking
-      setTimeout(function () {
-        var l = document.createElement("link");
-        l.rel = "stylesheet";
-        l.href = "' . htmlspecialchars($href, ENT_QUOTES) . '";
-        ' . ($media ? 'l.media = "' . htmlspecialchars($media, ENT_QUOTES) . '";' : '') . '
-        document.head.appendChild(l);
-      }, 0);
-    }
-  })();
-</script>';
-                
                 // Remove original link tag
                 $html = str_replace($stylesLTag, '', $html);
                 
-                // Collect preload link and script to insert after mobile styles
-                $scriptsToInsert[] = $preloadLink . $deferredScript;
+                // A stylesheet whose media does not match the screen does not block the page, a phone loads it late
+                $scriptsToInsert[] = $stylesLTag;
             }
         }
         
@@ -140,21 +109,5 @@ class DeferCSS implements ObserverInterface
             return preg_match('/min-width\s*:\s*(\d+)/i', $media) === 1;
         }
         return false;
-    }
-
-    private function extractMedia(string $linkTag): string
-    {
-        if (preg_match('/media=["\']([^"\']+)["\']/i', $linkTag, $matches)) {
-            return $matches[1];
-        }
-        return '';
-    }
-
-    private function extractHref(string $linkTag): string
-    {
-        if (preg_match('/href=["\']([^"\']+)["\']/i', $linkTag, $matches)) {
-            return $matches[1];
-        }
-        return '';
     }
 }

@@ -42,6 +42,17 @@ class Template extends MTemplate
 
     public function removeAdobeJSJunk()
     {
+        // Magento's scripts are removed only on the optimised pages. The checkout and the rest keep them,
+        // so the replacement scripts of the module have nothing to replace there. A block knows its page;
+        // the page renderer, which also asks here, decides by page itself
+        // Asked before Magento has found the page, the request has no controller yet: then the setting decides
+        $request = $this->getRequest();
+        if ($request && $request->getControllerName()
+            && !in_array($request->getFullActionName(), ReactInjectPlugin::OPTIMISED_PAGES, true)
+        ) {
+            return false;
+        }
+
         // Check cookie first
         if (isset($_COOKIE['js-junk'])) {
             return $_COOKIE['js-junk'] === "true";
@@ -56,7 +67,7 @@ class Template extends MTemplate
         }
         
         // Fall back to config
-        return boolval($this->config->getValue('react_vue_config/junk/remove'));
+        return boolval($this->config->getValue('react_vue_config/junk/remove', 'store'));
     }
 
     public function removeAdobeCSSJunk()
@@ -67,10 +78,6 @@ class Template extends MTemplate
         }
         
         // Fall back to GET parameter
-        if (!isset($_GET['css-react'])) {
-            return boolval($this->config->getValue('react_vue_config/junk/remove'));
-        }
-
         if (isset($_GET['css-react']) && $_GET['css-react'] === "false") {
             return false;
         }
@@ -78,8 +85,8 @@ class Template extends MTemplate
             return true;
         }
         
-        // Fall back to config (should not reach here, but safety fallback)
-        return boolval($this->config->getValue('react_vue_config/junk/remove'));
+        // Fall back to config
+        return boolval($this->config->getValue('react_vue_config/css/remove', 'store'));
     }
 
     public function deferJS()
@@ -93,7 +100,7 @@ class Template extends MTemplate
         }
         
         // Fall back to config (default to true if not set)
-        $configValue = $this->config->getValue('react_vue_config/junk/defer_js');
+        $configValue = $this->config->getValue('react_vue_config/junk/defer_js', 'store');
         return $configValue === null || $configValue === '' ? true : boolval($configValue);
     }
 

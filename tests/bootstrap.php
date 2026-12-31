@@ -1,198 +1,91 @@
 <?php
 /**
- * HYBRID BOOTSTRAP: Load Magento classes WITHOUT PHPUnit conflict
- * 
- * Strategy:
- * 1. Load Pest's autoloader FIRST (with its PHPUnit 10+)
- * 2. Manually register Magento's autoloader BUT exclude PHPUnit classes
- * 3. Both can coexist - Pest's PHPUnit runs tests, Magento classes are available
+ * Unit tests with the classes of Magento but with the PHPUnit of Pest.
+ *
+ * MAGENTO_ROOT is the folder of Magento, a Git checkout or an installed shop; no database is needed.
+ * Without it the first folder above the module that has app/etc/di.xml is taken.
  */
-
-echo "\n========== HYBRID BOOTSTRAP: PEST + MAGENTO ==========\n";
-
-// Set PEST environment variable to prevent die() calls in tested code
 $_ENV['PEST'] = true;
-echo "PEST mode enabled: die() calls will return values instead\n";
 
-// Define BP constant
-if (!defined('BP')) {
-    define('BP', dirname(__DIR__, 2)); // Go up 2 levels from tests/ to react-luma root
-    echo "BP defined as: " . BP . "\n";
-} else {
-    echo "BP already defined: " . BP . "\n";
+$magento = rtrim((string)getenv('MAGENTO_ROOT'), '/');
+for ($folder = dirname(__DIR__); !$magento && $folder !== dirname($folder); $folder = dirname($folder)) {
+    if (is_file($folder . '/app/etc/di.xml')) {
+        $magento = $folder;
+    }
+}
+if (!is_file($magento . '/app/etc/di.xml')) {
+    fwrite(STDERR, "Magento is not found. Set MAGENTO_ROOT to its folder.\n");
+    exit(1);
 }
 
-// STEP 1: Load Pest's autoloader FIRST (includes PHPUnit 10+)
-echo "Loading Pest dependencies (with PHPUnit 10+)...\n";
+// The tests write and delete CSS files, so BP is an empty folder and never the shop
+define('BP', sys_get_temp_dir() . '/react-luma-' . getmypid());
+mkdir(BP . '/pub/static', 0777, true);
+register_shutdown_function(function () {
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(BP, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($files as $file) {
+        $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+    }
+    rmdir(BP);
+});
+
 require_once __DIR__ . '/vendor/autoload.php';
-echo "Pest's PHPUnit loaded\n";
 
-// STEP 2: Register custom autoloader for Magento classes (SKIP Magento's vendor/autoload.php!)
-// We don't load Magento's vendor/autoload.php because it would override Pest's PHPUnit
-echo "Registering custom Magento class autoloader (PHPUnit excluded)...\n";
-
-// STEP 3: Custom autoloader for Magento classes only
-spl_autoload_register(function ($class) {
-    // SKIP PHPUnit classes - use Pest's version
-    if (strpos($class, 'PHPUnit\\') === 0) {
-        return false;
+// Not the autoloader of Magento, because it would bring its own PHPUnit
+spl_autoload_register(function (string $class) use ($magento): void {
+    $path = str_replace('\\', '/', $class) . '.php';
+    $files = [];
+    if (str_starts_with($class, 'React\\React\\')) {
+        $files[] = dirname(__DIR__) . '/' . substr($path, strlen('React/React/'));
+    } elseif (str_starts_with($class, 'Magento\\Framework\\')) {
+        $files[] = "$magento/lib/internal/$path";
+        $files[] = "$magento/vendor/magento/framework/" . substr($path, strlen('Magento/Framework/'));
+    } elseif (str_starts_with($class, 'Magento\\')) {
+        [, $module, $rest] = explode('/', $path, 3) + [2 => ''];
+        $files[] = "$magento/app/code/$path";
+        $files[] = "$magento/vendor/magento/module-" . strtolower(preg_replace('/([a-z])([A-Z])/', '$1-$2', $module)) . "/$rest";
+    } elseif (str_starts_with($class, 'Psr\\Log\\')) {
+        $files[] = "$magento/vendor/psr/log/src/" . substr($path, strlen('Psr/Log/'));
+        $files[] = "$magento/vendor/$path";
+    } elseif (str_starts_with($class, 'Laminas\\')) {
+        // Laminas\Http\... is in laminas/laminas-http/src
+        [, $package, $rest] = explode('/', $path, 3) + [2 => ''];
+        $files[] = "$magento/vendor/laminas/laminas-" . strtolower($package) . "/src/$rest";
     }
-    
-    // SKIP SebastianBergmann classes (PHPUnit dependencies) - use Pest's version
-    if (strpos($class, 'SebastianBergmann\\') === 0) {
-        return false;
-    }
-    
-    // SKIP other PHPUnit-related classes
-    $excludedNamespaces = [
-        'phar-io\\',
-        'phpunit\\',
-        'myclabs\\deepcopy\\',
-        'doctrine\\instantiator\\',
-        'phpdocumentor\\reflection-',
-        'webmozart\\assert\\',
-    ];
-    
-    foreach ($excludedNamespaces as $namespace) {
-        if (stripos($class, $namespace) === 0) {
-            return false; // Use Pest's version
-        }
-    }
-    
-    // Load any custom module from app/code (generic, no hardcoded vendors)
-    // Try: app/code/Vendor/Module/... from namespace Vendor\Module\...
-    $file = BP . '/app/code/' . str_replace('\\', '/', $class) . '.php';
-    if (file_exists($file)) {
-        require_once $file;
-        return true;
-    }
-    
-    // Load Magento framework classes
-    if (strpos($class, 'Magento\\') === 0) {
-        // Try generated code first
-        $file = BP . '/generated/code/' . str_replace('\\', '/', $class) . '.php';
-        if (file_exists($file)) {
+    foreach ($files as $file) {
+        if (is_file($file)) {
             require_once $file;
-            return true;
-        }
-        
-        // Try app/code for custom Magento framework extensions
-        $file = BP . '/app/code/' . str_replace('\\', '/', $class) . '.php';
-        if (file_exists($file)) {
-            require_once $file;
-            return true;
-        }
-        
-        // Try vendor/magento - convert CamelCase to module-name format
-        // Example: Magento\Store\Model\ScopeInterface -> vendor/magento/module-store/Model/ScopeInterface.php
-        $parts = explode('\\', $class);
-        if (count($parts) >= 2) {
-            // Convert second part to module name: Store -> module-store
-            $moduleName = 'module-' . strtolower(preg_replace('/([a-z])([A-Z])/', '$1-$2', $parts[1]));
-            $subPath = implode('/', array_slice($parts, 2));
-            $file = BP . '/vendor/magento/' . $moduleName . '/' . $subPath . '.php';
-            if (!file_exists($file) && strpos(BP, '/vendor/genaker') !== false) {
-                // Try going up 2 levels from BP to react-luma root
-                $file = dirname(BP, 2) . '/vendor/magento/' . $moduleName . '/' . $subPath . '.php';
-            }
-            if (file_exists($file)) {
-                require_once $file;
-                return true;
-            }
-            
-            // Also try framework path: Magento\Framework\... -> vendor/magento/framework/...
-            if ($parts[1] === 'Framework') {
-                $subPath = implode('/', array_slice($parts, 2));
-                // BP might be vendor/genaker, so try going up to react-luma root
-                $file = BP . '/vendor/magento/framework/' . $subPath . '.php';
-                if (!file_exists($file) && strpos(BP, '/vendor/genaker') !== false) {
-                    // Try going up 2 levels from BP to react-luma root
-                    $file = dirname(BP, 2) . '/vendor/magento/framework/' . $subPath . '.php';
-                }
-                if (file_exists($file)) {
-                    require_once $file;
-                    return true;
-                }
-            }
+            return;
         }
     }
-    
-    // Load PSR interfaces (needed for LoggerInterface, etc.)
-    if (strpos($class, 'Psr\\') === 0) {
-        $file = BP . '/vendor/' . strtolower(str_replace('\\', '/', $class)) . '.php';
-        if (file_exists($file)) {
-            require_once $file;
-            return true;
-        }
-    }
-    
-    return false;
-}, true, false); // Prepend = true, throw = false (don't throw on failure)
+}, true, true);
 
-echo "✓ Magento class autoloader registered (PHPUnit excluded)\n";
-
-// STEP 4: Verify our class is available (skip if class doesn't exist to avoid autoload errors)
-$classExists = @class_exists('React\React\ReactInjectPlugin', false);
-if ($classExists) {
-    echo "ReactInjectPlugin class exists: YES\n";
-}
-
-// Check PHPUnit version
-$reflection = new ReflectionClass('PHPUnit\Framework\TestCase');
-$phpunitFile = $reflection->getFileName();
-echo "PHPUnit loaded from: " . (strpos($phpunitFile, 'reactmagento2/vendor') !== false ? 'PEST' : 'MAGENTO') . "\n";
-echo "PHPUnit file: " . $phpunitFile . "\n";
-
-echo "========== BOOTSTRAP COMPLETE ==========\n\n";
-
-// Mock ObjectManager for tests (set before any class uses ObjectManager::getInstance())
-if (class_exists('Magento\Framework\App\ObjectManager')) {
-    // Create a mock ObjectManager that returns mock objects
-    $mockObjectManager = new class implements \Magento\Framework\ObjectManagerInterface {
-        public function get($type) {
-            // Return mock Request when requested (without extending real class to avoid dependencies)
-            if ($type === \Magento\Framework\App\Request\Http::class) {
-                return new class {
-                    public function getFullActionName($delimiter = '_') {
-                        return 'catalog_product_view';
-                    }
-                };
-            }
-            return null;
-        }
-        
-        public function create($type, array $arguments = []) {
-            try {
-                return new $type(...$arguments);
-            } catch (\Exception $e) {
-                return null;
-            }
-        }
-        
-        public function configure(array $configuration) {
-            return $this;
-        }
-        
-        public function setSharedInstance(\Magento\Framework\ObjectManagerInterface $objectManager) {}
-        
-        public function getSharedInstance($type, $arguments = []) {
-            return null;
-        }
-        
-        public function reset() {}
-    };
-    
-    // Use reflection to set the private static property
-    try {
-        $reflection = new ReflectionClass('Magento\Framework\App\ObjectManager');
-        $property = $reflection->getProperty('_instance');
-        $property->setAccessible(true);
-        $property->setValue(null, $mockObjectManager);
-        echo "Mock ObjectManager initialized\n";
-    } catch (\Exception $e) {
-        echo "WARNING: Could not set mock ObjectManager: " . $e->getMessage() . "\n";
-    }
-}
-
-// Load shared mock classes
 require_once __DIR__ . '/Unit/Mocks.php';
+
+// Some classes of the module still ask the object manager
+$objectManager = new class implements \Magento\Framework\ObjectManagerInterface {
+    public function get($type)
+    {
+        return match ($type) {
+            \Magento\Framework\App\Request\Http::class => new class {
+                public function getFullActionName($delimiter = '_')
+                {
+                    return $GLOBALS['reactTestAction'] ?? 'catalog_product_view';
+                }
+            },
+            \Magento\Framework\App\Config\ScopeConfigInterface::class => new MockScopeConfig(),
+            default => null,
+        };
+    }
+
+    public function create($type, array $arguments = [])
+    {
+        return new $type(...$arguments);
+    }
+
+    public function configure(array $configuration)
+    {
+        return $this;
+    }
+};
+(new ReflectionProperty(\Magento\Framework\App\ObjectManager::class, '_instance'))->setValue(null, $objectManager);

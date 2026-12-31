@@ -2,7 +2,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceBlock name="product.info.media.image" template="React_React::product/view/gallery.phtml"/>
+        <!-- The gallery: layout/react_html_gallery.xml -->
         <referenceBlock name="breadcrumbs" template="React_React::product/breadcrumbs.phtml">
             <arguments>
                 <argument name="viewModel" xsi:type="object">Magento\Catalog\ViewModel\Product\Breadcrumbs</argument>
@@ -11,5 +11,9 @@
         <!-- Override product list items template for related/upsell/cross-sell products -->
         <referenceBlock name="catalog.product.related" template="React_React::product/list/items.phtml"/>
         <referenceBlock name="product.info.upsell" template="React_React::product/list/items.phtml"/>
+        <referenceContainer name="before.body.end">
+            <block class="React\React\Block\Product\View\OptionPrices" name="react.option.prices"
+                   template="React_React::product/view/option-prices.phtml"/>
+        </referenceContainer>
     </body>
 </page>

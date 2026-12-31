@@ -45,13 +45,20 @@
 					<comment>Move JavaScript files to the bottom of the page for better performance. Scripts with no-defer attribute are preserved in their original position. Use GET parameter ?defer-js=true/false to override.</comment>
 					<config_path>react_vue_config/junk/defer_js</config_path>
 				</field>
+				<field id="after_paint" type="select"  sortOrder="30" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
+					<label>Run Deferred JS After First Paint</label>
+					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+					<comment>The scripts moved to the bottom are preloaded and start right after the first frame is painted, so they cannot delay it. Use GET parameter ?defer-js=paint/bottom to override.</comment>
+					<config_path>react_vue_config/junk/after_paint</config_path>
+					<depends><field id="defer_js">1</field></depends>
+				</field>
 			</group>
 			<group id="css" sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 				<label>Magento CSS configuration</label>
 				<field id="remove" type="select"  sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 					<label>Remove Adobe CSS Junk</label>
 					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-					<comment>Remove Magento's default CSS garbage. You will need add optimized CSS to pub/static/styles-m.css and pub/static/styles-l.css. The files will be automaticaly included if they are exists</comment>
+					<comment>Remove Magento's default CSS garbage. Optimised files from pub/static (styles-m.css, styles-l.css and others) are used instead. The command setup:static-content:deploy copies them from the module. A file that does not exist is ignored and the CSS of the theme stays</comment>
 				</field>
 				<field id="critical" type="select"  sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 					<label>CSS to HTML</label>
@@ -64,13 +71,23 @@
 					<comment>Desktop: Loads synchronously using document.write() (blocking, before FCP). Mobile: Loads asynchronously with 1500ms delay. Only applies to stylesheets with desktop media queries (min-width). Use GET parameter ?defer-css=true/false to override.</comment>
 					<config_path>react_vue_config/css/defer_css</config_path>
 				</field>
+				<field id="full" type="select" sortOrder="30" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
+					<label>Load the full CSS of the theme after the page</label>
+					<source_model>React\React\Model\Config\Source\FullCssMode</source_model>
+					<comment>The optimised CSS has only the rules that were used when it was made. Content changed in the admin, above all by Page Builder, can need more. The full CSS is loaded after the page and does not block it, but it repeats the rules of the optimised one. Use GET parameter ?full-css=true/false to override.</comment>
+				</field>
 			</group>
 			<group id="product" sortOrder="20" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 				<label>Product configuration</label>
 				<field id="base64_image" type="select"  sortOrder="10" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
 					<label>Enable Base64 Image Encoding</label>
 					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-					<comment>Convert mobile product images to base64 format. Can improve LCP by 0.1-0.2s but increases HTML size.</comment>
+					<comment>Put the main product image of a phone into the HTML as base64. Off by default: the HTML becomes almost twice as large and Lighthouse shows a later LCP (1.9 s against 1.2 s on Luma with the sample data).</comment>
+				</field>
+				<field id="html_gallery" type="select"  sortOrder="20" showInWebsite="1" showInStore="1" showInDefault="1" translate="label">
+					<label>HTML Gallery</label>
+					<source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+					<comment>Yes: the gallery of the module, HTML and CSS from the server that works before the scripts start, with the API of the gallery of Magento. No: the Fotorama gallery of Magento with its styles and scripts. Use GET parameter ?gallery=html/fotorama to compare.</comment>
 				</field>
 			</group>
 		</section>

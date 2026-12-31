@@ -1,0 +1,9 @@
+{
+    "pages": {
+        "home": "",
+        "category": "women/tops-women/jackets-women.html",
+        "product": "joust-duffle-bag.html"
+    },
+    "mobile": { "score": 85, "LCP": 4000, "TBT": 300, "CLS": 0.1 },
+    "desktop": { "score": 90, "LCP": 2500, "TBT": 200, "CLS": 0.1 }
+}

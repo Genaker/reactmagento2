@@ -21,8 +21,8 @@ if ($globalBlock) {
 } else {
     $catImage = 10;
 }
-$isProductPage = ($block->getFullActionName() === 'catalog_product_view');
-$isHomePage = ($block->getFullActionName() === 'cms_index_index');
+$isProductPage = ($block->getRequest()->getFullActionName() === 'catalog_product_view');
+$isHomePage = ($block->getRequest()->getFullActionName() === 'cms_index_index');
 ?>
 <span class="product-image-container product-image-container-<?=/* @noEscape */$block->getProductId()?>">
     <span class="product-image-wrapper">

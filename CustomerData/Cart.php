@@ -24,42 +24,30 @@ class Cart extends MagentoCart implements SectionSourceInterface
         // Get parent data first
         $data = parent::getSectionData();
         
-        // Add HTML cart rendering if cart is not empty
-        if (!empty($data['items'])) {
-            $data['html_cart'] = $this->renderCartHtml($data);
-        } else {
-            $data['html_cart'] = null; // Render empty cart
-        }
+        $data['html_cart'] = $this->renderCartHtml($data);
         
         return $data;
     }
 
     /**
-     * Render cart HTML with enhanced React Luma features
+     * The mini cart as js/react-core.js shows it. Magento has already escaped the names and the options
      *
      * @param array $data Cart data
      * @return string
      */
     public function renderCartHtml($data)
     {
-        // Build items HTML
+        $cartUrl = $this->getQuote()->getStore()->getUrl('checkout/cart');
         $itemsHtml = '';
         if (!empty($data['items'])) {
-            // Debug: Show available item data
-            $debugComment = '<!-- Debug: Item data structure -->' . PHP_EOL . '<!-- ' . json_encode($data['items'][0]) . ' -->';
-            
-            $itemsHtml = $debugComment . '
+            $itemsHtml = '
             <div class="items-total">
                 <span class="count">' . $data['summary_count'] . '</span>';
-            if ($data['summary_count'] > 1) {
-                $itemsHtml .= '<span>Items in Cart</span>';
-            } else {
-                $itemsHtml .= '<span>Item in Cart</span>';
-            }
+            $itemsHtml .= '<span>' . ($data['summary_count'] > 1 ? __('Items in Cart') : __('Item in Cart')) . '</span>';
             $itemsHtml .= '</div>
 
             <div class="subtotal">
-                <span class="label">Cart Subtotal</span>
+                <span class="label">' . __('Cart Subtotal') . '</span>
                 <div class="amount price-container">
                     <span class="price-wrapper">
                         <span class="price">' . $data['subtotal'] . '</span>
@@ -69,11 +57,11 @@ class Cart extends MagentoCart implements SectionSourceInterface
 
             <div class="actions">
                 <div class="primary">
-                    <button id="top-cart-btn-checkout" type="button" class="action primary checkout" data-action="close" title="Proceed to Checkout">Proceed to Checkout</button>
+                    <button id="top-cart-btn-checkout" type="button" class="action primary checkout" data-action="close" title="' . __('Proceed to Checkout') . '">' . __('Proceed to Checkout') . '</button>
                 </div>
             </div>
 
-            <strong class="subtitle">Recently added item(s)</strong>
+            <strong class="subtitle">' . __('Recently added item(s)') . '</strong>
             <div data-action="scroll" class="minicart-items-wrapper">
                 <ol id="mini-cart" class="minicart-items">';
             
@@ -86,28 +74,30 @@ class Cart extends MagentoCart implements SectionSourceInterface
 
             <div class="actions">
                 <div class="secondary">
-                    <a class="action viewcart" href="/checkout/cart/">
-                        <span>View and Edit Cart</span>
+                    <a class="action viewcart" href="' . $cartUrl . '">
+                        <span>' . __('View and Edit Cart') . '</span>
                     </a>
                 </div>
             </div>';
         } else {
             $itemsHtml = '<div class="empty-cart">
-                <p>Your cart is empty</p>
+                <p>' . __('You have no items in your shopping cart.') . '</p>
             </div>';
         }
 
-        // Build complete cart HTML using heredoc
+        $title = __('My Cart');
+        $close = __('Close');
+        $count = (float)$data['summary_count'];
         $html = <<<HTML
         <div class="block-title">
             <strong>
-                <span class="text">My Cart</span>
-                <span class="qty" title="Items in Cart">{$data['summary_count']}</span>
+                <span class="text">{$title}</span>
+                <span class="qty">{$count}</span>
             </strong>
         </div>
         <div class="block-content">
-            <button type="button" id="btn-minicart-close" class="action close" data-action="close" title="Close">
-                <span>Close</span>
+            <button type="button" id="btn-minicart-close" class="action close" data-action="close" title="{$close}">
+                <span>{$close}</span>
             </button>
             {$itemsHtml}
         </div>
@@ -175,19 +165,21 @@ HTML;
         $actionsHtml = '<div class="product actions">';
         if (isset($item['configure_url'])) {
             $actionsHtml .= '<div class="primary">
-                <a href="/checkout/cart/" class="action edit" title="Edit item">
-                    <span>Edit</span>
+                <a href="' . $item['configure_url'] . '" class="action edit" title="' . __('Edit item') . '">
+                    <span>' . __('Edit') . '</span>
                 </a>
             </div>';
         }
         $actionsHtml .= '<div class="secondary">
-            <a href="/checkout/cart/" class="action delete" data-cart-item="' . $item['item_id'] . '" title="Remove item">
-                <span>Remove</span>
+            <a href="' . $this->getQuote()->getStore()->getUrl('checkout/cart') . '" class="action delete"
+               data-cart-item="' . $item['item_id'] . '" title="' . __('Remove item') . '"
+               data-confirm="' . htmlspecialchars((string)__('Are you sure you would like to remove this item from the shopping cart?')) . '">
+                <span>' . __('Remove') . '</span>
             </a>
         </div>
         </div>';
         
-        // Build complete cart item HTML using heredoc
+        $quantity = __('Qty');
         $html = <<<HTML
         <li class="item product product-item" data-role="product-item">
             <div class="product">
@@ -202,8 +194,9 @@ HTML;
                             </span>
                         </div>
                         <div class="details-qty qty">
-                            <label class="label">Qty</label>
-                            <input type="number" min="0" size="4" class="item-qty cart-item-qty" value="{$item['qty']}">
+                            <label class="label" for="cart-item-{$item['item_id']}-qty">{$quantity}</label>
+                            <input type="number" min="0" step="any" size="4" class="item-qty cart-item-qty" id="cart-item-{$item['item_id']}-qty"
+                                   data-cart-item="{$item['item_id']}" value="{$item['qty']}">
                         </div>
                     </div>
                     {$actionsHtml}

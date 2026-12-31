@@ -3,6 +3,7 @@
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="Magento\Framework\View\Page\Config\Renderer" type="React\React\ReactInjectPlugin"/>
     <preference for="Magento\Swatches\Block\Product\Renderer\Configurable" type="React\React\Block\Product\Renderer\Configurable"/>
+    <preference for="Magento\Catalog\Block\Product\View\Gallery" type="React\React\Block\Product\View\Gallery"/>
     <preference for="Magento\Catalog\Block\Product\ImageFactory" type="React\React\Block\Product\ImageFactory"/>
     <preference for="Magento\Checkout\CustomerData\Cart" type="React\React\CustomerData\Cart" />
 
@@ -10,8 +11,16 @@
         <plugin name="remove_magento_init_scripts" type="React\React\RemoveMagentoInitScripts" />
     </type>
 
+    <type name="Magento\Framework\App\Http\Context">
+        <plugin name="react_luma_vary_by_cookie" type="React\React\Plugin\VaryByCookie"/>
+    </type>
+    <type name="Magento\Framework\App\PageCache\IdentifierInterface">
+        <plugin name="react_luma_cache_key_by_cookie" type="React\React\Plugin\CacheKeyByCookie"/>
+    </type>
+
     <type name="Magento\Deploy\Service\DeployStaticContent">
-        <plugin name="reactluma_post_deploy_copy_static" type="React\React\Plugin\PostDeployCopy" sortOrder="10"/>
+        <!-- After Magento saved the hashes of its scripts: this plugin corrects the hash of the replaced Knockout -->
+        <plugin name="reactluma_post_deploy_copy_static" type="React\React\Plugin\PostDeployCopy" sortOrder="1000"/>
     </type>
 
     <type name="React\React\Template">
@@ -20,5 +29,14 @@
                 <item name="minify" xsi:type="boolean">true</item>
             </argument>
         </arguments>
+    </type>
+    <type name="Magento\Catalog\Helper\Image">
+        <plugin name="react_image_helper_quality" type="React\React\Plugin\ImageHelperQuality"/>
+    </type>
+    <type name="Magento\Framework\Config\View">
+        <plugin name="react_image_quality_by_role" type="React\React\Plugin\ImageQualityByRole"/>
+    </type>
+    <type name="Magento\Catalog\Model\Product\Image\ParamsBuilder">
+        <plugin name="react_apply_image_quality" type="React\React\Plugin\ApplyImageQuality"/>
     </type>
 </config>

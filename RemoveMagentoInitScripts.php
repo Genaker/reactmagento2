@@ -16,7 +16,6 @@ class RemoveMagentoInitScripts
         'catalog_product_view',
         'catalogsearch_result_index',
         'cms_noroute_index',
-        'customer_account_login',
         'customer_account_create',
     ];
 
@@ -32,12 +31,15 @@ class RemoveMagentoInitScripts
         $objectManager = \Magento\Framework\App\ObjectManager::getInstance();
         $request = $objectManager->get(\Magento\Framework\App\Request\Http::class);
         $config = $objectManager->get(Config::class);
-        $removeAdobeJSJunk = boolval($config->getValue('react_vue_config/junk/remove'));
+        $removeAdobeJSJunk = boolval($config->getValue('react_vue_config/junk/remove', 'store'));
         if (isset($_GET['js-junk']) && $_GET['js-junk'] === "false") {
             $removeAdobeJSJunk = false;
         }
         if (isset($_GET['js-junk']) && $_GET['js-junk'] === "true") {
             $removeAdobeJSJunk = true;
+        }
+        if (isset($_COOKIE['js-junk'])) {
+            $removeAdobeJSJunk = $_COOKIE['js-junk'] === "true";
         }
 
         if ($removeAdobeJSJunk) {
@@ -57,24 +59,8 @@ class RemoveMagentoInitScripts
             //$this->flag = true;
             $endTime = microtime(true);
             $time = $endTime - $startTime;
-            header("Server-Timing: x-mag-init;dur=" . number_format($time * 1000, 2), false);
+            @header("Server-Timing: x-mag-init;dur=" . number_format($time * 1000, 2), false);
         }
-
-        if ($removeAdobeJSJunk) {
-            return $result;
-        }
-
-        $html = $result;
-        if ($html == '') {
-            return $result;
-        }
-        $conditionalJsPattern = '@(?:<script type="text/javascript"|<script)(.*)</script>@msU';
-        preg_match_all($conditionalJsPattern, $html, $_matches);
-        $jsHtml = implode('', $_matches[0]);
-        $html = preg_replace($conditionalJsPattern, '', $html);
-        $html .= $jsHtml;
-
-        $result = $html;
 
         return $result;
     }

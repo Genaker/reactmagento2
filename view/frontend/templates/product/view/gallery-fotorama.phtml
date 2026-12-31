@@ -1,0 +1,61 @@
+<?php
+/**
+ * The Fotorama gallery of Magento with a smaller first picture for phones.
+ *
+ * The same as the template of Magento, plus a <picture> around the image. Fotorama takes that image as its
+ * first frame, so the phone shows the small picture and never loads the large one for the first frame.
+ * Used only when the Fotorama of the shop can do that, see FotoramaSupport.
+ *
+ * @var \React\React\Block\Product\View\Gallery $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$imageWidth = $block->getImageAttribute('product_page_image_medium', 'width');
+$imageHeight = $block->getImageAttribute('product_page_image_medium', 'height');
+// Fotorama shows an image in its own size and never larger, so the picture for phones (product_page_image_mobile_small
+// in etc/view.xml) has to be as wide as the frame on the widest screen that gets it, and of the shape of the frame
+$mobileImage = $block->getMobileImageUrl();
+$mobileMedia = $block->getMobileImageMedia();
+$mainImageData = $block->getViewModel()->getMainProductImage();
+?>
+
+<div class="gallery-placeholder _block-content-loading" data-gallery-role="gallery-placeholder">
+    <div data-gallery-start="gallery">
+    <div data-gallery-start="wrap">
+    <div data-gallery-start="stage">
+    <div data-gallery-start="shaft">
+    <div data-gallery-start="frame">
+    <picture>
+    <?php if ($mobileImage): ?>
+        <source media="<?= $escaper->escapeHtmlAttr($mobileMedia) ?>" srcset="<?= $escaper->escapeHtml($mobileImage) ?>"/>
+    <?php endif ?>
+    <img
+        alt="main product photo"
+        fetchpriority="high"
+        class="gallery-placeholder__image"
+        src="<?= /* @noEscape */ $mainImageData ?>"
+        <?= $imageWidth ? 'width="'. $escaper->escapeHtmlAttr($imageWidth) .'"' : '' ?>
+        <?= $imageHeight ? 'height="'. $escaper->escapeHtmlAttr($imageHeight) .'"' : '' ?>
+    />
+    </picture>
+    </div>
+    </div>
+    </div>
+    </div>
+    </div>
+    <link itemprop="image" href="<?= /* @noEscape */ $mainImageData ?>">
+</div>
+<?php // phpcs:ignore Magento2.Legacy.PhtmlTemplate ?>
+<script type="text/x-magento-init">
+    {
+        "[data-gallery-role=gallery-placeholder]": {
+            "mage/gallery/gallery": {
+                "mixins":["magnifier/magnify"],
+                "magnifierOpts": <?= /* @noEscape */ $block->getMagnifier() ?>,
+                "data": <?= /* @noEscape */ $block->getGalleryImagesJson() ?>,
+                "options": <?= /* @noEscape */ $block->getGalleryOptions()->getOptionsJson() ?>,
+                "fullscreen": <?= /* @noEscape */ $block->getGalleryOptions()->getFSOptionsJson() ?>,
+                 "breakpoints": <?= /* @noEscape */ $block->getBreakpoints() ?>
+            }
+        }
+    }
+</script>
